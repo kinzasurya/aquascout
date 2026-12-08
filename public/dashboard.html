@@ -177,9 +177,15 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">Live Autonomous Hazard Simulation</h2>
-            <p class="panel-subtitle">Trigger real marine hazards to watch Aqua Kinza react autonomously</p>
+            <p class="panel-subtitle">Switch between Side View and Shark POV Camera to watch Aqua Kinza react</p>
           </div>
-          <span id="simStatusTag" class="mission-tag">Cruising Normally</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="view-toggle" role="group" aria-label="Simulation camera view">
+              <button id="simSideBtn" class="view-toggle-btn active" type="button">Side View</button>
+              <button id="simPovBtn" class="view-toggle-btn" type="button">Shark POV</button>
+            </div>
+            <span id="simStatusTag" class="mission-tag">Cruising Normally</span>
+          </div>
         </div>
 
         <div class="sim-canvas-wrap">

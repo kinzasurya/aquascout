@@ -212,6 +212,8 @@
   const simStatusTag = document.getElementById("simStatusTag");
   const simHudBadge = document.getElementById("simHudBadge");
   const simHudRight = document.getElementById("simHudRight");
+  const simSideBtn = document.getElementById("simSideBtn");
+  const simPovBtn = document.getElementById("simPovBtn");
   const simBtns = document.querySelectorAll(".sim-trigger-btn");
 
   const hazardBanner = document.getElementById("hazardBanner");
@@ -220,14 +222,29 @@
   const hazardBadge = document.getElementById("hazardBadge");
 
   const sim = {
+    viewMode: "side", // "side" | "pov"
     activeHazard: null, // null | "coral" | "current" | "net" | "sediment"
     startTime: 0,
     durationMs: 5600,
     scroll: 0,
-    auvY: 0, // normalized offset (-1 up, +1 down)
+    auvY: 0,
     auvPitch: 0,
     sonarPing: 0
   };
+
+  simSideBtn.addEventListener("click", () => {
+    sim.viewMode = "side";
+    simSideBtn.classList.add("active");
+    simPovBtn.classList.remove("active");
+    simHudRight.textContent = "Side-Profile View";
+  });
+
+  simPovBtn.addEventListener("click", () => {
+    sim.viewMode = "pov";
+    simPovBtn.classList.add("active");
+    simSideBtn.classList.remove("active");
+    simHudRight.textContent = "Shark Front Camera (POV)";
+  });
 
   const hazardConfigs = {
     coral: {
@@ -461,12 +478,231 @@
     g.restore();
   }
 
+  function drawSharkPOV(g, w, h, now, p, hazardType) {
+    // Camera pitch/tilt as shark dodges
+    let pitchShift = 0;
+    let rollAngle = Math.sin(now / 900) * 0.015;
+    if (hazardType === "coral" && p > 0.1 && p < 0.85) {
+      pitchShift = Math.sin(((p - 0.1) / 0.75) * Math.PI) * 44;
+    } else if (hazardType === "net" && p > 0.1 && p < 0.85) {
+      pitchShift = Math.sin(((p - 0.1) / 0.75) * Math.PI) * 52;
+    } else if (hazardType === "current") {
+      rollAngle = -0.07 + Math.sin(now / 150) * 0.025;
+    }
+
+    g.save();
+    g.translate(w / 2, h / 2);
+    g.rotate(rollAngle);
+    g.translate(-w / 2, -h / 2 + pitchShift * 0.35);
+
+    // Underwater forward view gradient
+    const bg = g.createLinearGradient(0, -40, 0, h + 40);
+    bg.addColorStop(0, "#19678f");
+    bg.addColorStop(0.55, "#0e3b5c");
+    bg.addColorStop(1, "#082036");
+    g.fillStyle = bg;
+    g.fillRect(-30, -50, w + 60, h + 100);
+
+    // Sunbeams from surface
+    for (let i = 0; i < 4; i++) {
+      const rx = w * (0.14 + i * 0.24) + Math.sin(now / 1600 + i) * 14;
+      const ray = g.createLinearGradient(rx, -30, rx + 24, h * 0.7);
+      ray.addColorStop(0, "rgba(186, 230, 253, 0.16)");
+      ray.addColorStop(1, "rgba(186, 230, 253, 0)");
+      g.fillStyle = ray;
+      g.beginPath();
+      g.moveTo(rx, -30);
+      g.lineTo(rx + 36, -30);
+      g.lineTo(rx + 78, h * 0.72);
+      g.lineTo(rx + 12, h * 0.72);
+      g.closePath();
+      g.fill();
+    }
+
+    // Perspective seafloor horizon
+    const horizonY = h * 0.62 + pitchShift * 0.55;
+    g.fillStyle = "#17374e";
+    g.fillRect(-30, horizonY, w + 60, h + 80);
+
+    // Perspective depth lines rushing toward the camera
+    g.strokeStyle = "rgba(147, 197, 253, 0.16)";
+    g.lineWidth = 1;
+    for (let i = -3; i <= 3; i++) {
+      g.beginPath();
+      g.moveTo(w / 2 + i * 26, horizonY);
+      g.lineTo(w / 2 + i * 165, h + 40);
+      g.stroke();
+    }
+
+    // Passing pearl-oyster clusters rushing toward shark lens
+    for (let i = 0; i < 6; i++) {
+      const z = ((now / 1700 + i / 6) % 1);
+      const scale = 0.25 + z * 1.4;
+      const side = i % 2 === 0 ? -1 : 1;
+      const ox = w / 2 + side * (35 + z * (w * 0.34));
+      const oy = horizonY + z * (h * 0.44);
+      g.fillStyle = i % 2 === 0 ? "#476980" : "#36566b";
+      g.beginPath();
+      g.ellipse(ox, oy, 16 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Hazard visuals directly in front of the shark's nose camera!
+    if (hazardType === "net") {
+      // Fishing net looming closer, then passing underneath as shark swims over
+      const approach = Math.min(1.35, 0.32 + p * 1.25);
+      const netW = 190 * approach;
+      const netH = 115 * approach;
+      const netX = w / 2 - netW / 2;
+      const netY = h * 0.46 - netH / 2 + (p > 0.35 ? (p - 0.35) * 190 : 0);
+
+      g.strokeStyle = "rgba(251, 191, 36, 0.9)";
+      g.lineWidth = 2;
+      const cols = 7;
+      const rows = 5;
+      for (let r = 0; r <= rows; r++) {
+        const y = netY + (r / rows) * netH;
+        g.beginPath();
+        g.moveTo(netX, y);
+        g.quadraticCurveTo(w / 2, y + 8, netX + netW, y);
+        g.stroke();
+      }
+      for (let c = 0; c <= cols; c++) {
+        const x = netX + (c / cols) * netW;
+        g.beginPath();
+        g.moveTo(x, netY);
+        g.lineTo(x + Math.sin(c) * 6, netY + netH);
+        g.stroke();
+      }
+
+      // Red/amber AI target box around fishing net
+      g.strokeStyle = "#f59e0b";
+      g.lineWidth = 2;
+      g.strokeRect(netX - 6, netY - 6, netW + 12, netH + 12);
+      const tag = p < 0.65 ? "FISHING NET AHEAD · SWIMMING OVER" : "NET CLEARED · GPS SAVED";
+      g.font = "700 11px -apple-system, sans-serif";
+      const tw = g.measureText(tag).width;
+      g.fillStyle = p < 0.65 ? "rgba(180, 83, 9, 0.92)" : "rgba(21, 128, 61, 0.92)";
+      g.fillRect(netX - 6, netY - 28, tw + 14, 20);
+      g.fillStyle = "#ffffff";
+      g.fillText(tag, netX + 1, netY - 14);
+    } else if (hazardType === "coral") {
+      // Coral wall rising ahead, then dropping below camera as shark climbs over
+      const approach = Math.min(1.4, 0.35 + p * 1.2);
+      const wallW = 240 * approach;
+      const wallH = 105 * approach;
+      const wallX = w / 2;
+      const wallBaseY = h * 0.85 + (p > 0.35 ? (p - 0.35) * 185 : 0);
+
+      g.fillStyle = "#ea580c";
+      g.beginPath();
+      g.moveTo(wallX - wallW * 0.5, wallBaseY);
+      g.lineTo(wallX - wallW * 0.32, wallBaseY - wallH * 0.85);
+      g.lineTo(wallX, wallBaseY - wallH);
+      g.lineTo(wallX + wallW * 0.34, wallBaseY - wallH * 0.8);
+      g.lineTo(wallX + wallW * 0.5, wallBaseY);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = "#fdba74";
+      g.lineWidth = 2;
+      g.stroke();
+
+      g.strokeStyle = "#ef4444";
+      g.lineWidth = 2;
+      g.strokeRect(wallX - wallW * 0.5, wallBaseY - wallH, wallW, wallH);
+      const tag = p < 0.65 ? "CORAL WALL 1.2m · CLIMBING +0.6m" : "REEF CLEARED SAFELY";
+      g.font = "700 11px -apple-system, sans-serif";
+      const tw = g.measureText(tag).width;
+      g.fillStyle = p < 0.65 ? "rgba(185, 28, 28, 0.92)" : "rgba(21, 128, 61, 0.92)";
+      g.fillRect(wallX - wallW * 0.5, wallBaseY - wallH - 24, tw + 14, 20);
+      g.fillStyle = "#ffffff";
+      g.fillText(tag, wallX - wallW * 0.5 + 7, wallBaseY - wallH - 10);
+    } else if (hazardType === "current") {
+      // Sideways current streaks whipping across lens
+      g.strokeStyle = "rgba(186, 230, 253, 0.65)";
+      g.lineWidth = 2;
+      for (let i = 0; i < 14; i++) {
+        const cx = ((w - ((now * 0.45 + i * 80) % (w + 100))) + w + 100) % (w + 100) - 50;
+        const cy = 24 + (i * 29) % (h - 48);
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + 55, cy);
+        g.stroke();
+      }
+      const tag = "STRONG SIDE CURRENT · HOLDING STEADY";
+      g.font = "700 11px -apple-system, sans-serif";
+      const tw = g.measureText(tag).width;
+      g.fillStyle = "rgba(37, 99, 235, 0.9)";
+      g.fillRect(w / 2 - tw / 2 - 8, h * 0.44, tw + 16, 22);
+      g.fillStyle = "#ffffff";
+      g.fillText(tag, w / 2 - tw / 2, h * 0.44 + 15);
+    } else if (hazardType === "sediment") {
+      // Murky sand cloud + green Sonar Overlay
+      const alpha = Math.sin(Math.min(1, p) * Math.PI) * 0.72;
+      g.fillStyle = `rgba(148, 122, 82, ${alpha})`;
+      g.fillRect(-30, -50, w + 60, h + 100);
+
+      // Green sonar overlay rings on the POV lens
+      g.strokeStyle = "rgba(34, 197, 94, 0.75)";
+      g.lineWidth = 1.5;
+      sim.sonarPing = (sim.sonarPing + 0.03) % 1;
+      g.beginPath();
+      g.arc(w / 2, h / 2, 20 + sim.sonarPing * 120, 0, Math.PI * 2);
+      g.stroke();
+
+      const tag = "CLOUDY WATER · SONAR VISION ACTIVE";
+      g.font = "700 11px -apple-system, sans-serif";
+      const tw = g.measureText(tag).width;
+      g.fillStyle = "rgba(21, 128, 61, 0.92)";
+      g.fillRect(w / 2 - tw / 2 - 8, h * 0.44, tw + 16, 22);
+      g.fillStyle = "#ffffff";
+      g.fillText(tag, w / 2 - tw / 2, h * 0.44 + 15);
+    } else {
+      // Calm normal cruising POV: oyster detection box
+      const bx = w * 0.28;
+      const by = h * 0.56;
+      const bw = w * 0.44;
+      const bh = h * 0.3;
+      g.strokeStyle = "#22c55e";
+      g.lineWidth = 1.8;
+      g.strokeRect(bx, by, bw, bh);
+      g.fillStyle = "rgba(21, 128, 61, 0.88)";
+      g.fillRect(bx, by - 20, 175, 18);
+      g.fillStyle = "#ffffff";
+      g.font = "600 10.5px -apple-system, sans-serif";
+      g.fillText("Oyster Bed · Clear Path Ahead", bx + 7, by - 7);
+    }
+
+    g.restore();
+
+    // Subtle camera crosshair reticle in center
+    g.strokeStyle = "rgba(226, 241, 255, 0.4)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(w / 2 - 12, h / 2);
+    g.lineTo(w / 2 + 12, h / 2);
+    g.moveTo(w / 2, h / 2 - 12);
+    g.lineTo(w / 2, h / 2 + 12);
+    g.stroke();
+  }
+
   function drawSimFrame(now) {
     const rect = simCanvas.getBoundingClientRect();
     const w = rect.width;
     const h = rect.height;
 
     if (w > 0 && h > 0) {
+      let p = 0;
+      if (sim.activeHazard) {
+        p = Math.min(1, (now - sim.startTime) / 4800);
+      }
+
+      if (sim.viewMode === "pov") {
+        drawSharkPOV(simCtx, w, h, now, p, sim.activeHazard);
+        requestAnimationFrame(drawSimFrame);
+        return;
+      }
+
       sim.scroll += sim.activeHazard === "current" ? 3.2 : 1.4;
 
       // Underwater gradient
@@ -500,11 +736,6 @@
       simCtx.fill();
 
       // Compute simulation progress (0..1)
-      let p = 0;
-      if (sim.activeHazard) {
-        p = Math.min(1, (now - sim.startTime) / 4800);
-      }
-
       const auvX = w * 0.28;
       let targetY = h * 0.52 + Math.sin(now / 700) * 4;
       let targetPitch = Math.cos(now / 700) * 0.03;
@@ -1137,66 +1368,21 @@
   let camScroll = 0;
 
   function drawCameraView(w, h, route) {
-    if (state.replaying) camScroll += 0.65;
-
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#124e70");
-    bg.addColorStop(0.55, "#0b324f");
-    bg.addColorStop(1, "#071d32");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    for (let i = 0; i < 4; i++) {
-      const rx = ((i * (w / 3.2) - camScroll * 0.4) % (w + 120) + (w + 120)) % (w + 120) - 60;
-      const ray = ctx.createLinearGradient(rx, 0, rx + 35, h * 0.78);
-      ray.addColorStop(0, "rgba(186, 230, 253, 0.14)");
-      ray.addColorStop(1, "rgba(186, 230, 253, 0)");
-      ctx.fillStyle = ray;
-      ctx.beginPath();
-      ctx.moveTo(rx, 0);
-      ctx.lineTo(rx + 42, 0);
-      ctx.lineTo(rx + 85, h * 0.78);
-      ctx.lineTo(rx + 18, h * 0.78);
-      ctx.closePath();
-      ctx.fill();
+    // Reuse the Shark POV renderer in Past Routes, showing that route's real hazard as Aqua Kinza passes it!
+    let routeHazard = null;
+    let hazardProgress = 0;
+    if (state.routeT > 0.22 && state.routeT < 0.56) {
+      hazardProgress = (state.routeT - 0.22) / 0.34;
+      if (state.routeIndex === 0) routeHazard = "coral";
+      else if (state.routeIndex === 1) routeHazard = "net";
+      else routeHazard = "sediment";
+    } else if (state.routeT > 0.66 && state.routeT < 0.92) {
+      hazardProgress = (state.routeT - 0.66) / 0.26;
+      if (state.routeIndex === 0) routeHazard = "sediment";
+      else if (state.routeIndex === 1) routeHazard = "current";
+      else routeHazard = "coral";
     }
-
-    ctx.fillStyle = "#193a50";
-    ctx.beginPath();
-    ctx.moveTo(0, h * 0.74);
-    for (let x = 0; x <= w; x += 24) {
-      const y = h * 0.74 + Math.sin((x + camScroll * 1.4) * 0.018) * 10;
-      ctx.lineTo(x, y);
-    }
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
-
-    for (let i = 0; i < 10; i++) {
-      const ox = ((i * 95 - camScroll * 1.6) % (w + 90) + (w + 90)) % (w + 90) - 45;
-      const oy = h * 0.76 + (i % 3) * 14;
-      ctx.fillStyle = i % 2 === 0 ? "#4a6c82" : "#3a5a70";
-      ctx.beginPath();
-      ctx.ellipse(ox, oy, 18, 9, 0.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const bx = w * 0.24;
-    const by = h * 0.56;
-    const bw = Math.min(260, w * 0.48);
-    const bh = h * 0.32;
-    ctx.strokeStyle = "#22c55e";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, bw, bh);
-
-    const tag = `Oyster Cluster Health: 94% · pH ${route.ph}`;
-    ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
-    const tw = ctx.measureText(tag).width;
-    ctx.fillStyle = "rgba(21, 128, 61, 0.9)";
-    ctx.fillRect(bx, by - 22, tw + 14, 20);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(tag, bx + 7, by - 8);
+    drawSharkPOV(ctx, w, h, performance.now(), hazardProgress, routeHazard);
   }
 
   function draw() {
