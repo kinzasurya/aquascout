@@ -102,6 +102,7 @@
     powerBtn.classList.toggle("is-on", state.poweredOn);
     powerBtnLabel.textContent = state.poweredOn ? "ON · Active" : "ON";
     overviewTabBtn.classList.toggle("hidden", !state.poweredOn);
+    overviewTabBtn.style.display = state.poweredOn ? "" : "none";
     powerDot.classList.toggle("active", state.poweredOn);
     powerBannerTitle.textContent = state.poweredOn ? "Aqua Kinza · Active" : "Aqua Kinza · Standby";
     powerBannerSub.textContent = state.poweredOn

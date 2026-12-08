@@ -32,12 +32,15 @@ class AquaScoutHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def end_headers(self):
-        # Service worker needs fresh checks; other assets can cache lightly
-        if self.path == "/sw.js":
+        # Always revalidate HTML, CSS, JS, and Service Worker so updates show immediately
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path == "/sw.js":
             self.send_header("Cache-Control", "no-cache")
             self.send_header("Service-Worker-Allowed", "/")
+        elif clean_path in ("/", "") or clean_path.endswith((".html", ".css", ".js", ".json")):
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
         else:
-            self.send_header("Cache-Control", "public, max-age=300")
+            self.send_header("Cache-Control", "public, max-age=3600")
         self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
