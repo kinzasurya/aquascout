@@ -3,126 +3,108 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#030B17" />
+  <meta name="theme-color" content="#F4F6F9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <title>Aqua Kinza · AquaScout Dashboard</title>
+  <title>Aqua Kinza · AquaScout</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="ocean-bg" aria-hidden="true">
-    <div class="ocean-grid"></div>
-  </div>
-
   <div class="dash-shell">
-    <!-- Top Header Bar -->
     <header class="topbar">
       <div class="topbar-brand">
-        <div class="topbar-icon">
-          <svg width="26" height="26" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#00E5FF" />
-            <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#00E5FF" />
-            <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#38BDF8" />
-            <path d="M64 71L50 88C58 86 67 81 74 73" fill="#2DD4BF" />
-            <circle cx="97" cy="57.5" r="3.4" fill="#031124" />
-            <circle cx="97.8" cy="56.8" r="1.4" fill="#F5D08A" />
+        <div class="topbar-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#FFFFFF" />
+            <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#FFFFFF" />
+            <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#FFFFFF" />
+            <path d="M64 71L50 88C58 86 67 81 74 73" fill="#93C5FD" />
+            <circle cx="97" cy="57.5" r="3.4" fill="#0F2438" />
           </svg>
         </div>
         <div>
           <div class="topbar-title">Aqua Kinza</div>
-          <div class="topbar-sub">AquaScout AUV Shark · Unit AQ-01</div>
+          <div class="topbar-sub">AquaScout AUV</div>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <span class="status-chip" title="Connected to Aqua Kinza">
+        <span class="status-chip">
           <span class="dot"></span>
           <span>Connected</span>
         </span>
-        <button id="installBtn" class="btn-ghost" type="button" style="display: none;">Install App</button>
+        <button id="installBtn" class="btn-ghost" type="button" style="display: none;">Install</button>
         <button id="disconnectBtn" class="btn-ghost" type="button">Disconnect</button>
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
     <nav class="tab-bar" role="tablist" aria-label="Dashboard sections">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="telemetry">Live Telemetry</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs">Research Log</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="about">About AquaScout</button>
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="telemetry">Overview</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs">Survey Log</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="about">Project Info</button>
     </nav>
 
-    <!-- ======================================================
-         TAB 1: LIVE TELEMETRY & PRE-PROGRAMMED ROUTE
-         ====================================================== -->
+    <!-- TAB 1: OVERVIEW -->
     <section id="tab-telemetry" class="tab-panel active">
       <div class="telemetry-grid">
         <div class="metric-card">
           <div class="metric-label">Depth</div>
-          <div class="metric-value"><span id="valDepth" style="font-size:inherit;color:inherit;">14.2</span> <span>m</span></div>
+          <div class="metric-value"><span id="valDepth">14.2</span> <span class="unit">m</span></div>
           <div id="valPressure" class="metric-note">Pressure: 2.42 atm</div>
         </div>
 
         <div class="metric-card">
           <div class="metric-label">Water Temp</div>
-          <div class="metric-value"><span id="valTemp" style="font-size:inherit;color:inherit;">26.8</span> <span>°C</span></div>
-          <div class="metric-note">Arabian Gulf optimal</div>
+          <div class="metric-value"><span id="valTemp">26.8</span> <span class="unit">°C</span></div>
+          <div class="metric-note">Normal range</div>
         </div>
 
         <div class="metric-card">
           <div class="metric-label">Water Clarity</div>
-          <div class="metric-value"><span id="valClarity" style="font-size:inherit;color:inherit;">92</span> <span>%</span></div>
+          <div class="metric-value"><span id="valClarity">92</span> <span class="unit">%</span></div>
           <div id="valTurbidity" class="metric-note">1.4 NTU · Clear</div>
         </div>
 
         <div class="metric-card">
-          <div class="metric-label">Battery &amp; Seal</div>
-          <div class="metric-value"><span id="valBattery" style="font-size:inherit;color:inherit;">94</span> <span>%</span></div>
-          <div class="metric-note">Waterproof · Balanced</div>
+          <div class="metric-label">Battery</div>
+          <div class="metric-value"><span id="valBattery">94</span> <span class="unit">%</span></div>
+          <div class="metric-note">Seal OK</div>
         </div>
       </div>
 
-      <!-- Pre-Programmed Underwater Route Map -->
       <div class="panel-card">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Pre-Programmed Underwater Route</h2>
-            <p class="panel-subtitle">Non-invasive pearl-oyster habitat survey · Safe marine movement</p>
+            <h2 class="panel-title">Underwater Route</h2>
+            <p class="panel-subtitle">Pre-programmed pearl-oyster habitat path</p>
           </div>
-          <span id="missionBadge" class="auv-model-tag">Patrolling Route</span>
+          <span id="missionBadge" class="mission-tag">On Route</span>
         </div>
 
         <div class="sonar-canvas-wrap">
           <canvas id="routeCanvas"></canvas>
-          <div id="sonarCoords" class="sonar-hud-badge">ZONE: OYSTER BED ALPHA · 24.48°N 54.37°E</div>
-          <div class="sonar-hud-right">Observation Only · Zero Extraction</div>
+          <div id="sonarCoords" class="sonar-hud-badge">OYSTER BED ALPHA · 24.48°N 54.37°E</div>
+          <div class="sonar-hud-right">Observation Only</div>
         </div>
 
         <div class="control-row">
-          <button id="captureBtn" class="btn-primary-sm" type="button">
-            <span>Capture Habitat Photo</span>
-          </button>
-          <button id="toggleRouteBtn" class="btn-secondary-sm" type="button">
-            <span>Pause Route</span>
-          </button>
-          <button id="returnDiverBtn" class="btn-secondary-sm" type="button">
-            <span>Return to Diver</span>
-          </button>
+          <button id="captureBtn" class="btn-primary-sm" type="button">Take Habitat Photo</button>
+          <button id="toggleRouteBtn" class="btn-secondary-sm" type="button"><span>Pause Route</span></button>
+          <button id="returnDiverBtn" class="btn-secondary-sm" type="button">Return to Diver</button>
         </div>
       </div>
     </section>
 
-    <!-- ======================================================
-         TAB 2: RESEARCH LOG (Stored Information for Researchers)
-         ====================================================== -->
+    <!-- TAB 2: SURVEY LOG -->
     <section id="tab-logs" class="tab-panel">
       <div class="panel-card">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Stored Habitat Observations</h2>
-            <p class="panel-subtitle">Camera &amp; sensor snapshots recorded by Aqua Kinza for researchers</p>
+            <h2 class="panel-title">Recorded Observations</h2>
+            <p class="panel-subtitle">Saved sensor &amp; camera entries for researchers</p>
           </div>
           <button id="exportLogsBtn" class="btn-ghost" type="button">Export JSON</button>
         </div>
@@ -131,70 +113,67 @@
       </div>
     </section>
 
-    <!-- ======================================================
-         TAB 3: ABOUT AQUASCOUT (Team Reference Summary)
-         ====================================================== -->
+    <!-- TAB 3: PROJECT INFO -->
     <section id="tab-about" class="tab-panel">
       <div class="about-hero">
         <div class="about-quote">
           &ldquo;We don&rsquo;t want to replace pearl divers. We want to give them a better partner.&rdquo;
         </div>
-        <p style="font-size: 13.5px; color: var(--text-secondary);">
-          AquaScout combines modern AUV technology, UAE pearl-diving heritage, and marine conservation.
+        <p style="font-size: 0.86rem; color: var(--text-secondary);">
+          AquaScout combines technology, UAE pearl-diving heritage, and marine conservation.
         </p>
       </div>
 
       <div class="about-grid">
         <div class="about-card">
-          <h3>1. What is AquaScout?</h3>
+          <h3>What is AquaScout?</h3>
           <p>
             AquaScout (unit <strong>Aqua Kinza</strong>) is a proposed Autonomous Underwater Vehicle (AUV)
-            modeled on a streamlined shark, designed to support pearl divers and protect marine conservation habitats.
+            modeled on a shark, designed to support pearl divers and marine conservation.
           </p>
         </div>
 
         <div class="about-card">
-          <h3>2. Our Two Main Goals</h3>
+          <h3>Our Two Main Goals</h3>
           <ul>
-            <li><strong>Support divers:</strong> Observe underwater areas and collect useful safety &amp; habitat information.</li>
-            <li><strong>Protect marine life:</strong> Monitor pearl-oyster habitats and environmental conditions.</li>
+            <li><strong>Support divers:</strong> Observe underwater areas and collect useful information.</li>
+            <li><strong>Protect marine life:</strong> Monitor oyster habitats and environmental conditions.</li>
           </ul>
         </div>
 
         <div class="about-card">
-          <h3>3. How It Works</h3>
+          <h3>How It Works</h3>
           <ul>
-            <li>Follows a pre-programmed underwater route safely around reefs.</li>
-            <li>Uses onboard cameras to capture habitat imagery.</li>
-            <li>Collects sensor data on depth, water temperature, and water clarity.</li>
-            <li>Stores collected data for marine researchers to study.</li>
+            <li>Follows a pre-programmed underwater route.</li>
+            <li>Uses cameras to capture habitat images.</li>
+            <li>Collects depth, water temperature, and water clarity data.</li>
+            <li>Stores information for researchers to study.</li>
           </ul>
         </div>
 
         <div class="about-card">
-          <h3>4. What Makes Us Different</h3>
+          <h3>What Makes It Different</h3>
           <ul>
-            <li>Dedicated to UAE pearl-oyster habitats and heritage.</li>
+            <li>Focuses on pearl-oyster habitats and UAE pearl-diving heritage.</li>
             <li>Supports human divers instead of replacing them.</li>
-            <li>Focuses strictly on <strong>observation, NOT pearl extraction</strong>.</li>
+            <li>Focuses on observation, <strong>not pearl extraction</strong>.</li>
           </ul>
         </div>
 
         <div class="about-card">
-          <h3>5. Inspiration &amp; Business Model</h3>
+          <h3>Inspiration &amp; Customers</h3>
           <p>
-            Inspired by <strong>EAD&rsquo;s oyster research and restoration projects</strong>. Potential partners include
-            pearl-diving communities, researchers, conservation organisations, and pearl farms through vehicle sales,
-            underwater survey services, and maintenance.
+            Inspired by EAD&rsquo;s oyster research and restoration projects. Built for pearl-diving communities,
+            researchers, conservation organisations, and pearl farms.
           </p>
         </div>
 
         <div class="about-card">
-          <h3>6. Engineering Considerations</h3>
+          <h3>Key Considerations</h3>
           <ul>
-            <li>Waterproofing, buoyancy control, and underwater pressure resistance.</li>
-            <li>Safe, low-disturbance movement around sensitive marine habitats.</li>
-            <li>Full alignment with UAE environmental regulations and financial feasibility.</li>
+            <li>Waterproofing, buoyancy, and underwater pressure.</li>
+            <li>Safe movement around marine habitats.</li>
+            <li>UAE environmental regulations and financial feasibility.</li>
           </ul>
         </div>
       </div>
