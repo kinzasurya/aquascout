@@ -39,6 +39,7 @@
           <span id="powerBtnLabel">ON</span>
         </button>
         <button id="installBtn" class="btn-ghost" type="button" style="display: none;">Install</button>
+        <button id="qrBtn" class="btn-ghost" type="button" title="Show Booth QR Code">Booth QR</button>
         <button id="disconnectBtn" class="btn-ghost" type="button">Disconnect</button>
       </div>
     </header>
@@ -123,6 +124,15 @@
 
     <!-- TAB 2: OVERVIEW (Filled-in live status, sensors, system health, controls) -->
     <section id="tab-telemetry" class="tab-panel">
+      <!-- Live Reef Hazard / AI Obstacle Avoidance Alert Banner -->
+      <div id="hazardBanner" class="hazard-banner" role="alert" aria-live="assertive">
+        <div>
+          <div id="hazardTitle" class="hazard-title">Coral Wall Detected at 1.2m — AI Rerouting +0.5m</div>
+          <div id="hazardSub" class="hazard-sub">Autonomous obstacle avoidance active · Protecting marine reef</div>
+        </div>
+        <span id="hazardBadge" class="mission-tag" style="background:#fee2e2;color:#b91c1c;">AI Avoiding</span>
+      </div>
+
       <div class="overview-banner">
         <div class="overview-banner-left">
           <span id="powerDot" class="power-dot-ring"></span>
@@ -191,7 +201,7 @@
           </li>
           <li>
             <span class="status-list-label">Marine Habitat Safety</span>
-            <span class="status-list-val ok">Non-Invasive · Safe Distance</span>
+            <span id="habitatSafetyVal" class="status-list-val ok">Non-Invasive · Safe Distance</span>
           </li>
         </ul>
 
@@ -199,6 +209,7 @@
           <button id="captureBtn" class="btn-primary-sm" type="button">Take Habitat Photo</button>
           <button id="logSnapshotBtn" class="btn-secondary-sm" type="button">Save Sensor Snapshot</button>
           <button id="returnDiverBtn" class="btn-secondary-sm" type="button">Return to Diver</button>
+          <button id="hazardBtn" class="btn-hazard" type="button">Simulate Reef Hazard</button>
         </div>
       </div>
     </section>
@@ -211,7 +222,13 @@
             <h2 class="panel-title">Past Underwater Routes</h2>
             <p class="panel-subtitle">Replay pre-programmed pearl-oyster habitat survey paths</p>
           </div>
-          <span id="missionBadge" class="mission-tag">Replaying Route</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="view-toggle" role="group" aria-label="Route view mode">
+              <button id="viewSonarBtn" class="view-toggle-btn active" type="button">Side-Scan Sonar</button>
+              <button id="viewCameraBtn" class="view-toggle-btn" type="button">Habitat Camera</button>
+            </div>
+            <span id="missionBadge" class="mission-tag">Replaying Route</span>
+          </div>
         </div>
 
         <div class="route-pills" role="group" aria-label="Select past route">
@@ -307,6 +324,72 @@
       <div class="panel-card">
         <div class="panel-head">
           <div>
+            <h2 class="panel-title">Interactive Package &amp; ROI Calculator</h2>
+            <p class="panel-subtitle">Compare Basic vs Pro Sensor Suite and estimate annual savings</p>
+          </div>
+          <span class="mission-tag">Interactive</span>
+        </div>
+
+        <div class="calc-toggle-row">
+          <button id="pkgBasicBtn" class="calc-pkg-btn active" type="button">
+            <div class="calc-pkg-title">Basic Model</div>
+            <div class="calc-pkg-price">$15,000 · ~55,050 AED</div>
+            <div class="calc-feature-tags">
+              <span class="calc-tag">4K Habitat Camera</span>
+              <span class="calc-tag">Depth, Temp &amp; Clarity</span>
+            </div>
+          </button>
+
+          <button id="pkgProBtn" class="calc-pkg-btn" type="button">
+            <div class="calc-pkg-title">Pro Sensor Suite</div>
+            <div class="calc-pkg-price">$22,000 · ~80,740 AED</div>
+            <div class="calc-feature-tags">
+              <span class="calc-tag unlocked">+ eDNA Sampling</span>
+              <span class="calc-tag unlocked">+ Side-Scan Sonar</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="calc-slider-wrap">
+          <div class="calc-slider-head">
+            <span>Monthly Survey Dives</span>
+            <span id="calcDivesLabel">12 dives / month</span>
+          </div>
+          <input id="calcDivesSlider" class="calc-slider" type="range" min="4" max="30" value="12" />
+        </div>
+
+        <div class="calc-checks">
+          <label><input id="calcMaintCheck" type="checkbox" checked /> Include Maintenance ($2,000/yr)</label>
+          <label><input id="calcDataCheck" type="checkbox" checked /> Include Data Subscription ($5,000/yr)</label>
+        </div>
+
+        <div class="telemetry-grid" style="margin-bottom: 0;">
+          <div class="metric-card">
+            <div class="metric-label">Year-1 Total</div>
+            <div class="metric-value" style="font-size:1.25rem;" id="roiTotalUsd">$22,000</div>
+            <div class="metric-note" id="roiTotalAed">~80,740 AED</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Survey Time Saved</div>
+            <div class="metric-value" style="font-size:1.25rem;" id="roiHoursSaved">216 hrs</div>
+            <div class="metric-note">Per year vs manual</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Diver Risk Reduction</div>
+            <div class="metric-value" style="font-size:1.25rem;" id="roiRiskCut">62%</div>
+            <div class="metric-note" id="roiRiskNote">Pre-dive visual scouting</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Est. Boat Savings</div>
+            <div class="metric-value" style="font-size:1.25rem;" id="roiSavingsUsd">$36,000/yr</div>
+            <div class="metric-note" id="roiSavingsAed">~132,120 AED/yr</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
             <h2 class="panel-title">Packages &amp; Annual Plans</h2>
             <p class="panel-subtitle">Converted at the UAE fixed peg (1 USD = 3.67 AED)</p>
           </div>
@@ -386,6 +469,40 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Booth QR Code Modal -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="qrModalTitle" class="modal-title">Scan to Open Aqua Scout</h3>
+        <button id="qrCloseBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="qr-frame">
+        <img src="/assets/booth-qr.png" alt="QR code for Aqua Scout live web app" />
+      </div>
+      <div class="qr-url">https://aquascout-pwa-production.up.railway.app</div>
+      <div class="control-row">
+        <button id="copyUrlBtn" class="btn-primary-sm" type="button">Copy Live Link</button>
+        <button id="qrDoneBtn" class="btn-secondary-sm" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Habitat Camera Snapshot Modal -->
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+    <div class="modal-card" style="max-width: 520px;">
+      <div class="modal-head">
+        <h3 id="photoModalTitle" class="modal-title">Habitat Camera Capture</h3>
+        <button id="photoCloseBtn" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <img id="photoPreviewImg" class="photo-preview-img" alt="Captured underwater oyster habitat scan" />
+      <div id="photoMetaRow" class="photo-meta-row"></div>
+      <div class="control-row">
+        <button id="photoViewLogBtn" class="btn-primary-sm" type="button">View in Survey Log</button>
+        <button id="photoDoneBtn" class="btn-secondary-sm" type="button">Close</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
