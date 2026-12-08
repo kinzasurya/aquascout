@@ -45,7 +45,40 @@ body {
 }
 
 body.start-page {
-  background: var(--start-bg);
+  background: linear-gradient(180deg, #f6f2e9 0%, #e4effa 52%, #cfe2f5 100%);
+  position: relative;
+  overflow-x: hidden;
+}
+
+.start-scenery {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.start-chart-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.45;
+}
+
+.start-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(140px, 24vh, 230px);
+  display: block;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
 }
 
 /* ============================================================
