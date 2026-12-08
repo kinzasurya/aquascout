@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#181C3C" />
+  <meta name="description" content="AquaScout — Autonomous Underwater Vehicle supporting pearl divers and marine conservation." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AquaScout" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>Aqua Scout</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="start-page">
+  <!-- Subtle Coastal Waves & Nautical Chart Background -->
+  <div class="start-scenery" aria-hidden="true">
+    <svg class="start-chart-lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M-60 190C190 120 420 260 720 185C1020 110 1240 230 1500 160" stroke="#9BB6D3" stroke-width="1.2" stroke-dasharray="6 8" />
+      <path d="M-60 320C240 250 510 385 830 305C1130 230 1310 330 1500 280" stroke="#A8C0D8" stroke-width="1" />
+      <path d="M-60 470C210 410 490 520 790 455C1090 390 1290 470 1500 425" stroke="#B6CBE0" stroke-width="1" stroke-dasharray="4 10" />
+      <circle cx="1180" cy="175" r="95" stroke="#B4C6D8" stroke-width="1" />
+      <circle cx="1180" cy="175" r="62" stroke="#B4C6D8" stroke-width="1" stroke-dasharray="4 6" />
+      <circle cx="240" cy="240" r="78" stroke="#C4BFA8" stroke-width="1" />
+    </svg>
+
+    <svg class="start-waves" viewBox="0 0 1440 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,115 C240,55 480,175 760,110 C1040,45 1260,145 1440,95 L1440,260 L0,260 Z" fill="#9EC1E2" opacity="0.55" />
+      <path d="M0,155 C280,105 560,210 880,145 C1140,92 1310,170 1440,140 L1440,260 L0,260 Z" fill="#3B5B8C" opacity="0.72" />
+      <path d="M0,195 C320,150 640,235 980,182 C1200,148 1340,205 1440,185 L1440,260 L0,260 Z" fill="#181C3C" />
+    </svg>
+  </div>
+
+  <!-- ======================================================
+       SCREEN 1: Opening Screen (Logo + Name, 3s auto-open, no bar)
+       ====================================================== -->
+  <section id="splashScreen" class="splash-overlay" aria-label="Welcome to Aqua Scout">
+    <img src="/assets/logo.jpg" alt="Aqua Scout — Autonomous Underwater Vehicle" class="splash-logo" />
+  </section>
+
+  <!-- ======================================================
+       SCREEN 2: Connect to AUV (Clean List, Only Aqua Kinza)
+       ====================================================== -->
+  <main class="app-shell">
+    <section id="connectScreen" class="screen hidden" aria-label="Connect to AUV">
+      <header class="connect-hero">
+        <div class="connect-logo-badge">
+          <img src="/icons/icon-192.png" alt="Aqua Scout Logo" />
+        </div>
+        <h1 class="connect-brand-title">Aqua Scout</h1>
+        <p class="connect-brand-sub">AUV Control</p>
+      </header>
+
+      <div class="list-section-label">Nearby AUV</div>
+
+      <ul class="device-list">
+        <li class="device-row">
+          <div class="device-left">
+            <div id="deviceSignalBox" class="device-signal-box" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <line x1="12" y1="20" x2="12.01" y2="20" />
+              </svg>
+            </div>
+            <div>
+              <div class="device-name">Aqua Kinza</div>
+              <div id="deviceStatusText" class="device-status">Ready to connect</div>
+            </div>
+          </div>
+
+          <button id="connectBtn" class="btn-connect" type="button">
+            <span>Connect</span>
+          </button>
+        </li>
+      </ul>
+
+      <p id="connectingNote" class="connecting-note" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

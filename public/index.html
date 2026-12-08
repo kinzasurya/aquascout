@@ -1,86 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#181C3C" />
-  <meta name="description" content="AquaScout — Autonomous Underwater Vehicle supporting pearl divers and marine conservation." />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="AquaScout" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <title>Aqua Scout</title>
-  <link rel="stylesheet" href="/styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AquaScout">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>Aqua Scout</title>
+<style>
+:root{
+  --bg-inner:#0b2a3d; --bg-outer:#02070c;
+  --accent:#4fd8ff; --text:#e9f7ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg-outer);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--text)}
+#stage{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--bg-inner) 0%,#05131d 55%,var(--bg-outer) 100%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;will-change:transform;opacity:0;transition:opacity .45s ease}
+#world.ready{opacity:1}
+#preloader{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
+  background:radial-gradient(ellipse at 50% 45%,#0b2a3d 0%,#05131d 58%,#02070c 100%);
+  transition:transform .7s cubic-bezier(.22,1,.36,1),opacity .65s ease;will-change:transform,opacity}
+#preloader.zoom-out{transform:scale(0.72);opacity:0;pointer-events:none}
+.loader-logo-box{position:relative;width:clamp(170px,34vmin,270px);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.loader-logo-base{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.18;filter:grayscale(1) brightness(1.2);user-select:none}
+.loader-water-mask{position:absolute;inset:0;width:100%;height:100%;
+  -webkit-mask-image:url(/splash-assets/logo.png);mask-image:url(/splash-assets/logo.png);
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;
+  overflow:hidden}
+.loader-water-fill{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,#7ee8ff 0%,#28b8f0 42%,#0e6aa8 100%);
+  transition:height .22s ease-out;box-shadow:0 0 28px rgba(79,216,255,.55)}
+.loader-wave-crest{position:absolute;left:0;top:-16px;width:200%;height:22px;display:block;animation:waveSlide 2.2s linear infinite}
+.loader-wave-crest.back{top:-13px;opacity:.5;animation:waveSlide 3.2s linear infinite reverse}
+@keyframes waveSlide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.loader-logo-shine{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;
+  filter:drop-shadow(0 0 22px rgba(79,216,255,.75));transition:opacity .35s ease}
+.loader-logo-shine.full{opacity:.95}
+.loader-caption{font-size:clamp(11px,1.6vmin,14px);letter-spacing:.28em;text-transform:uppercase;color:#8fb8c9;font-weight:600}
+.piece{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform,opacity}
+.piece img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;max-width:none}
+.piece img.main{left:0;top:0;width:100%;height:100%}
+.piece img.glow{mix-blend-mode:screen}
+#flash{position:absolute;left:-200px;top:-300px;width:1900px;height:1500px;opacity:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse at 50% 50%,rgba(120,225,255,.55) 0%,rgba(60,170,230,.18) 35%,rgba(0,0,0,0) 65%)}
+#sweep{position:absolute;left:0;top:0;width:1536px;height:864px;opacity:0;pointer-events:none;mix-blend-mode:screen;
+  -webkit-mask-image:url(/splash-assets/assembled.png);mask-image:url(/splash-assets/assembled.png);-webkit-mask-size:100% 100%;mask-size:100% 100%;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 42%,rgba(190,240,255,.95) 50%,rgba(255,255,255,0) 58%);background-size:300% 100%;background-repeat:no-repeat}
+.prop{position:absolute;border-radius:50%;opacity:0;pointer-events:none;mix-blend-mode:screen;filter:blur(1.2px);
+  background:repeating-conic-gradient(from 0deg,rgba(210,245,255,.75) 0deg 14deg,rgba(210,245,255,0) 14deg 60deg);
+  -webkit-mask-image:radial-gradient(circle,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 14%,#000 24%,#000 78%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(circle,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 14%,#000 24%,#000 78%,rgba(0,0,0,0) 100%)}
+.led{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;opacity:0;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(110,220,255,.7) 18%,rgba(40,160,255,.25) 45%,rgba(0,0,0,0) 70%)}
+#hud{position:absolute;left:0;right:0;bottom:max(7vh,50px);height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1vmin;text-align:center;pointer-events:none;padding:0 4vw}
+#title{font-weight:800;letter-spacing:.42em;padding-left:.42em;font-size:clamp(22px,5.6vmin,84px);opacity:0;text-shadow:0 0 24px rgba(79,216,255,.55)}
+#words{display:flex;gap:1.8em;flex-wrap:wrap;justify-content:center;font-weight:600;letter-spacing:.26em;font-size:clamp(11px,2.1vmin,30px)}
+#words span{opacity:0;color:#bff0ff;text-shadow:0 0 14px var(--accent),0 0 34px rgba(79,216,255,.6)}
+#tag{font-size:clamp(11px,1.8vmin,22px);letter-spacing:.2em;opacity:0;color:#8fb8c9;text-transform:uppercase}
+#enter{pointer-events:auto;opacity:0;margin-top:.6vmin;cursor:pointer;font:600 clamp(12px,1.9vmin,20px) inherit;font-family:inherit;letter-spacing:.3em;padding:1.1em 2.6em;color:var(--text);background:rgba(79,216,255,.08);border:1px solid rgba(79,216,255,.7);border-radius:999px;transition:background .2s,box-shadow .2s}
+#enter:hover,#enter:focus-visible{background:rgba(79,216,255,.25);box-shadow:0 0 28px rgba(79,216,255,.5);outline:none}
+#brand{position:absolute;top:2.6vmin;left:2.8vmin;height:clamp(70px,17vmin,200px);width:auto;opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px rgba(79,216,255,.45));user-select:none}
+#waves{position:absolute;left:0;right:0;bottom:0;height:max(15vh,110px);overflow:hidden;pointer-events:none;opacity:0;animation:wavesIn 2.4s ease-out .3s forwards}
+#waves .wl{position:absolute;left:0;bottom:0;width:100%;height:100%;animation:bob 9s ease-in-out infinite}
+#waves svg{position:absolute;left:0;bottom:0;width:200%;height:100%;display:block;will-change:transform;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@keyframes wavesIn{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#waves,#waves .wl,#waves svg{animation:none}#waves{opacity:1}}
+</style>
 </head>
-<body class="start-page">
-  <!-- Subtle Coastal Waves & Nautical Chart Background -->
-  <div class="start-scenery" aria-hidden="true">
-    <svg class="start-chart-lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M-60 190C190 120 420 260 720 185C1020 110 1240 230 1500 160" stroke="#9BB6D3" stroke-width="1.2" stroke-dasharray="6 8" />
-      <path d="M-60 320C240 250 510 385 830 305C1130 230 1310 330 1500 280" stroke="#A8C0D8" stroke-width="1" />
-      <path d="M-60 470C210 410 490 520 790 455C1090 390 1290 470 1500 425" stroke="#B6CBE0" stroke-width="1" stroke-dasharray="4 10" />
-      <circle cx="1180" cy="175" r="95" stroke="#B4C6D8" stroke-width="1" />
-      <circle cx="1180" cy="175" r="62" stroke="#B4C6D8" stroke-width="1" stroke-dasharray="4 6" />
-      <circle cx="240" cy="240" r="78" stroke="#C4BFA8" stroke-width="1" />
-    </svg>
-
-    <svg class="start-waves" viewBox="0 0 1440 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M0,115 C240,55 480,175 760,110 C1040,45 1260,145 1440,95 L1440,260 L0,260 Z" fill="#9EC1E2" opacity="0.55" />
-      <path d="M0,155 C280,105 560,210 880,145 C1140,92 1310,170 1440,140 L1440,260 L0,260 Z" fill="#3B5B8C" opacity="0.72" />
-      <path d="M0,195 C320,150 640,235 980,182 C1200,148 1340,205 1440,185 L1440,260 L0,260 Z" fill="#181C3C" />
-    </svg>
+<body>
+<div id="preloader" aria-label="Loading Aqua Scout">
+  <div class="loader-logo-box">
+    <img class="loader-logo-base" src="/splash-assets/logo.png" alt="">
+    <div class="loader-water-mask">
+      <div id="loaderWaterFill" class="loader-water-fill">
+        <svg class="loader-wave-crest back" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,14 C50,4 100,22 150,12 C200,2 250,22 300,12 C350,2 380,18 400,14 L400,24 L0,24 Z" fill="#4fd8ff"/>
+        </svg>
+        <svg class="loader-wave-crest" viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,12 C50,22 100,2 150,12 C200,22 250,2 300,12 C350,22 380,6 400,12 L400,24 L0,24 Z" fill="#8cebff"/>
+        </svg>
+      </div>
+    </div>
+    <img id="loaderLogoShine" class="loader-logo-shine" src="/splash-assets/logo.png" alt="Aqua Scout">
   </div>
+  <div id="loaderCaption" class="loader-caption">Loading · 0%</div>
+</div>
+<div id="stage">
+  <canvas id="bg"></canvas>
+  <div id="waves"></div>
+  <div id="world"></div>
+  <canvas id="fx"></canvas>
+  <div id="hud">
+    <div id="title"></div>
+    <div id="words"></div>
+    <div id="tag"></div>
+    <button id="enter" type="button"></button>
+  </div>
+  <img id="brand" src="/splash-assets/logo.png" alt="Aqua Scout logo">
+</div>
+<script>
+/* ============ EDIT HERE ============ */
+const SPLASH_CONFIG = {
+  totalSeconds: 9,
+  title: "AQUA SCOUT",
+  headlines: ["SUPPORTING DIVERS", "PROTECTING MARINE LIFE", "HONOURING PEARL HERITAGE"],
+  tagline: "Autonomous underwater vehicle  |  UAE pearl-diving heritage  |  Marine conservation",
+  enterLabel: "ENTER",
+  enterUrl: "/connect.html",
+  autoRedirectSeconds: null
+};
+/* ================================== */
+const LAYOUT = {"pieces":[{"name":"tail","kind":"outer","src":"/splash-assets/tail.png","glow":"/splash-assets/glow_tail.png","gpad":40,"w":218,"h":521,"ax":1321.0,"ay":362.5,"ex":1533.5,"ey":-235.5,"erot":-2},{"name":"pelvicL","kind":"outer","src":"/splash-assets/pelvicL.png","glow":"/splash-assets/glow_pelvicL.png","gpad":40,"w":149,"h":105,"ax":379.5,"ay":659.5,"ex":1.5,"ey":396.0,"erot":5},{"name":"pelvicR","kind":"outer","src":"/splash-assets/pelvicR.png","glow":"/splash-assets/glow_pelvicR.png","gpad":40,"w":83,"h":65,"ax":1092.5,"ay":539.5,"ex":1395.0,"ey":736.0,"erot":-8},{"name":"belly","kind":"outer","src":"/splash-assets/belly.png","glow":"/splash-assets/glow_belly.png","gpad":40,"w":1028,"h":276,"ax":757.0,"ay":574.0,"ex":840.5,"ey":1323.0,"erot":0},{"name":"shell","kind":"outer","src":"/splash-assets/shell.png","glow":"/splash-assets/glow_shell.png","gpad":40,"w":1132,"h":330,"ax":705.0,"ay":393.0,"ex":787.0,"ey":-220.0,"erot":0},{"name":"pect","kind":"outer","src":"/splash-assets/pect.png","glow":"/splash-assets/glow_pect.png","gpad":40,"w":361,"h":224,"ax":861.5,"ay":635.0,"ex":1483.0,"ey":585.5,"erot":-6},{"name":"sensor","kind":"outer","src":"/splash-assets/sensor.png","glow":"/splash-assets/glow_sensor.png","gpad":40,"w":126,"h":173,"ax":603.0,"ay":709.5,"ex":685.0,"ey":1530.0,"erot":0},{"name":"thrMain","kind":"outer","src":"/splash-assets/thrMain.png","glow":"/splash-assets/glow_thrMain.png","gpad":40,"w":175,"h":175,"ax":808.5,"ay":435.5,"ex":1434.5,"ey":111.0,"erot":-12},{"name":"thrRear","kind":"outer","src":"/splash-assets/thrRear.png","glow":"/splash-assets/glow_thrRear.png","gpad":40,"w":144,"h":122,"ax":1219.0,"ay":439.0,"ex":1441.0,"ey":324.5,"erot":15},{"name":"nose","kind":"outer","src":"/splash-assets/nose.png","glow":"/splash-assets/glow_nose.png","gpad":40,"w":369,"h":200,"ax":320.5,"ay":461.0,"ex":83.0,"ey":123.5,"erot":3},{"name":"dorsal","kind":"outer","src":"/splash-assets/dorsal.png","glow":"/splash-assets/glow_dorsal.png","gpad":40,"w":194,"h":209,"ax":712.0,"ay":150.5,"ex":823.5,"ey":-662.0,"erot":4},{"name":"smalldorsal","kind":"outer","src":"/splash-assets/smalldorsal.png","glow":"/splash-assets/glow_smalldorsal.png","gpad":40,"w":68,"h":72,"ax":1155.0,"ay":335.0,"ex":1426.5,"ey":-381.0,"erot":-5},{"name":"cyl","kind":"outer","src":"/splash-assets/cyl.png","glow":"/splash-assets/glow_cyl.png","gpad":40,"w":192,"h":103,"ax":895.0,"ay":244.5,"ex":966.5,"ey":-495.5,"erot":-3},{"name":"box","kind":"outer","src":"/splash-assets/box.png","glow":"/splash-assets/glow_box.png","gpad":40,"w":143,"h":123,"ax":1041.5,"ay":278.5,"ex":1193.5,"ey":-454.5,"erot":3},{"name":"skeleton","kind":"inner","src":"/splash-assets/skeleton.png","glow":"/splash-assets/glow_skeleton.png","gpad":40,"w":913.3,"h":432.1,"ax":700,"ay":468,"ex":771.5,"ey":900.5,"erot":0},{"name":"battery","kind":"inner","src":"/splash-assets/battery.png","glow":"/splash-assets/glow_battery.png","gpad":40,"w":905.2,"h":339.1,"ax":700,"ay":432,"ex":771.5,"ey":449.0,"erot":0},{"name":"pcb","kind":"inner","src":"/splash-assets/pcb.png","glow":"/splash-assets/glow_pcb.png","gpad":40,"w":911.4,"h":213.3,"ax":700,"ay":396,"ex":772.5,"ey":120.0,"erot":0}],"stack":{"x0":-101.5,"y0":-766.5,"x1":1663.5,"y1":1616.5},"frame":{"w":1536,"h":864,"cx":784.0,"cy":422.0},"leds":[{"x":168,"y":455,"r":34},{"x":375,"y":460,"r":34}]};
+const BASE = 9;
+const qs = new URLSearchParams(location.search);
+const TOTAL = parseFloat(qs.get('duration')) || SPLASH_CONFIG.totalSeconds;
+const K = TOTAL / BASE;
 
-  <!-- ======================================================
-       SCREEN 1: Opening Screen (Logo + Name, 3s auto-open, no bar)
-       ====================================================== -->
-  <section id="splashScreen" class="splash-overlay" aria-label="Welcome to Aqua Scout">
-    <img src="/assets/logo.jpg" alt="Aqua Scout — Autonomous Underwater Vehicle" class="splash-logo" />
-  </section>
+const SCH = {
+  skeleton:[1.3,2.5], battery:[1.7,2.9], pcb:[2.1,3.3],
+  belly:[3.7,4.7], shell:[4.0,5.0], tail:[4.2,5.0], nose:[4.4,5.2], thrMain:[4.6,5.4], thrRear:[4.6,5.4],
+  pect:[4.5,5.4], pelvicL:[4.7,5.4], pelvicR:[4.7,5.4], sensor:[4.9,5.6], dorsal:[5.0,5.8], smalldorsal:[5.1,5.8],
+  cyl:[5.2,5.9], box:[5.3,6.0]
+};
+const ORDER = ['skeleton','battery','pcb','tail','pelvicL','pelvicR','belly','shell','pect','sensor','thrMain','thrRear','nose','dorsal','smalldorsal','cyl','box'];
+const CORE_SCALE = 0.9, CORE_FADE = [5.2, 6.0];
+const CAM = {zoom:[1.2,6.0], pan:[6.4,7.2]};
+const DONE_FLASH = [6.0, 6.8];
+const TITLE_AT = 6.3, WORD_AT = [6.9,7.5,8.1], TAG_AT = 8.5;
 
-  <!-- ======================================================
-       SCREEN 2: Connect to AUV (Clean List, Only Aqua Kinza)
-       ====================================================== -->
-  <main class="app-shell">
-    <section id="connectScreen" class="screen hidden" aria-label="Connect to AUV">
-      <header class="connect-hero">
-        <div class="connect-logo-badge">
-          <img src="/icons/icon-192.png" alt="Aqua Scout Logo" />
-        </div>
-        <h1 class="connect-brand-title">Aqua Scout</h1>
-        <p class="connect-brand-sub">AUV Control</p>
-      </header>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const prog=(t,a,b)=>clamp((t-a)/(b-a));
+const easeIO=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+const easeOut=p=>1-Math.pow(1-p,3);
+const easeBack=p=>{const c1=1.05,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2);};
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
-      <div class="list-section-label">Nearby AUV</div>
+const WAVES=[ {fill:'rgba(110,150,200,.10)',line:'rgba(170,225,255,.30)',top:.30,amp:[9,5],ph:[0,1.2],dur:70,dir:1,bob:11,delay:0},
+              {fill:'rgba(101,124,163,.17)',line:'rgba(150,205,245,.22)',top:.52,amp:[10,6],ph:[2.1,.4],dur:52,dir:-1,bob:9,delay:-2},
+              {fill:'rgba(22,26,56,.88)',  line:null,                   top:.74,amp:[10,6],ph:[4.0,2.2],dur:38,dir:1,bob:8,delay:-4} ];
+(function(){const host=document.getElementById('waves'), P=1200, H=200;
+  WAVES.forEach(w=>{
+    let pts=[]; for(let x=0;x<=2*P;x+=10){const y=H*w.top+w.amp[0]*Math.sin(2*Math.PI*x/P+w.ph[0])+w.amp[1]*Math.sin(4*Math.PI*x/P+w.ph[1]); pts.push(x+','+y.toFixed(1));}
+    const d='M'+pts.join(' L');
+    const wl=document.createElement('div'); wl.className='wl'; wl.style.animationDuration=w.bob+'s'; wl.style.animationDelay=w.delay+'s';
+    wl.innerHTML='<svg viewBox="0 0 '+(2*P)+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+' L'+(2*P)+','+H+' L0,'+H+' Z" fill="'+w.fill+'"/>'+(w.line?'<path d="'+d+'" fill="none" stroke="'+w.line+'" stroke-width="1.6" vector-effect="non-scaling-stroke"/>':'')+'</svg>';
+    const svg=wl.firstChild; svg.style.animationDuration=w.dur+'s'; svg.style.animationDirection=w.dir>0?'normal':'reverse';
+    host.appendChild(wl);});})();
 
-      <ul class="device-list">
-        <li class="device-row">
-          <div class="device-left">
-            <div id="deviceSignalBox" class="device-signal-box" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-                <line x1="12" y1="20" x2="12.01" y2="20" />
-              </svg>
-            </div>
-            <div>
-              <div class="device-name">Aqua Kinza</div>
-              <div id="deviceStatusText" class="device-status">Ready to connect</div>
-            </div>
-          </div>
+const world=document.getElementById('world'), stage=document.getElementById('stage');
+const bg=document.getElementById('bg'), fx=document.getElementById('fx');
+const bgc=bg.getContext('2d'), fxc=fx.getContext('2d');
+const P={};
+const byName={}; LAYOUT.pieces.forEach(p=>byName[p.name]=p);
+ORDER.forEach((n,i)=>{
+  const m=byName[n];
+  const el=document.createElement('div'); el.className='piece'; el.style.width=m.w+'px'; el.style.height=m.h+'px';
+  const g=document.createElement('img'); g.className='glow'; g.src=m.glow; g.alt=''; g.draggable=false;
+  g.style.left=(-m.gpad)+'px'; g.style.top=(-m.gpad)+'px'; g.style.width=(m.w+2*m.gpad)+'px'; g.style.height=(m.h+2*m.gpad)+'px';
+  const im=document.createElement('img'); im.className='main'; im.src=m.src; im.alt=''; im.draggable=false;
+  el.appendChild(g); el.appendChild(im); world.appendChild(el);
+  P[n]={el,glow:g,m,i,arc:(i%2?1:-1)*(0.10+0.04*(i%3))};
+});
+const flash=document.createElement('div'); flash.id='flash'; world.appendChild(flash);
+const sweep=document.createElement('div'); sweep.id='sweep'; world.appendChild(sweep);
+const leds=LAYOUT.leds.map(l=>{const d=document.createElement('div');d.className='led';d.style.left=l.x+'px';d.style.top=l.y+'px';d.style.width=d.style.height=(l.r*4)+'px';d.style.margin=(-l.r*2)+'px 0 0 '+(-l.r*2)+'px';world.appendChild(d);return d;});
 
-          <button id="connectBtn" class="btn-connect" type="button">
-            <span>Connect</span>
-          </button>
-        </li>
-      </ul>
+const PROPS=[ {n:'thrMain',sx:0.72,sy:0.74,rate:900,dir:1}, {n:'thrRear',sx:0.46,sy:0.62,rate:1100,dir:1} ].map(c=>{
+  const m=byName[c.n], d=document.createElement('div'); d.className='prop';
+  const w=m.w*c.sx, h=m.h*c.sy; d.style.width=w+'px'; d.style.height=h+'px'; d.style.left=(m.ax-w/2+(c.n==='thrRear'?-6:0))+'px'; d.style.top=(m.ay-h/2)+'px';
+  world.appendChild(d); c.el=d; c.x=m.ax; c.y=m.ay; return c;});
+const BUB=[]; {const r=rng(99); PROPS.forEach((c,pi)=>{for(let i=0;i<16;i++) BUB.push({pi,ph:r(),sp:0.5+r()*0.5,dy:(r()-.5)*70,wob:r()*6.28,sz:1.5+r()*3.2});});}
+const $brand=document.getElementById('brand'), $title=document.getElementById('title'), $words=document.getElementById('words'), $tag=document.getElementById('tag'), $enter=document.getElementById('enter');
+$title.textContent=SPLASH_CONFIG.title; $tag.textContent=SPLASH_CONFIG.tagline; $enter.textContent=SPLASH_CONFIG.enterLabel;
+const wordEls=SPLASH_CONFIG.headlines.map(w=>{const s=document.createElement('span');s.textContent=w;$words.appendChild(s);return s;});
 
-      <p id="connectingNote" class="connecting-note" aria-live="polite"></p>
-    </section>
-  </main>
+let VW=0,VH=0,DPR=1;
+function resize(){
+  VW=stage.clientWidth;VH=stage.clientHeight;DPR=Math.min(window.devicePixelRatio||1,2);
+  for(const c of [bg,fx]){c.width=Math.round(VW*DPR);c.height=Math.round(VH*DPR);}
+  render(lastT);
+}
 
-  <script src="/app.js"></script>
+const SPARKS=[];
+ORDER.forEach(n=>{
+  const m=byName[n], end=SCH[n][1], r=rng(1000+P[n].i*17);
+  const x=m.ax, y=m.ay, N=m.kind==='inner'?18:12;
+  for(let k=0;k<N;k++){const a=r()*Math.PI*2, sp=80+r()*320;
+    SPARKS.push({t0:end, x:x+(r()-.5)*m.w*(m.kind==='inner'?.8:.4), y:y+(r()-.5)*m.h*.3, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:.55+r()*.5, sz:1.2+r()*2.2});}
+});
+const DUST=[]; {const r=rng(7); for(let i=0;i<70;i++) DUST.push({x:r(),y:r(),z:.3+r()*.7,ph:r()*6.28,sp:.01+r()*.03});}
+
+function camAt(t,tr){
+  const sc=LAYOUT.stack, fr=LAYOUT.frame;
+  const sw=sc.x1-sc.x0, sh=sc.y1-sc.y0;
+  const z0=Math.min(VW*0.94/sw, VH*0.94/sh);
+  const portrait=VW<VH;
+  const z1=Math.min(VW*(portrait?0.9:0.56)/1282, VH*0.5/741);
+  const p=easeIO(prog(t,CAM.zoom[0],CAM.zoom[1]));
+  const z=Math.exp(lerp(Math.log(z0),Math.log(z1),p));
+  let cx=lerp((sc.x0+sc.x1)/2, fr.cx, p), cy=lerp((sc.y0+sc.y1)/2, fr.cy, p);
+  const q=easeIO(prog(t,CAM.pan[0],CAM.pan[1]));
+  cy+=q*(0.12*VH/z);
+  const amp=easeIO(prog(t,6.6,8.6));
+  const fl=amp*Math.sin(tr*1.35)*11, rot=amp*Math.sin(tr*0.9+1)*0.55;
+  return {z,cx,cy:cy+fl,rot};
+}
+
+let lastT=0;
+function render(tReal){
+  lastT=tReal; const t=tReal/K;
+  const cam=camAt(t,tReal); const amb=easeIO(prog(t,6.0,7.0));
+  world.style.transform=`translate(${VW/2}px,${VH/2}px) rotate(${cam.rot}deg) scale(${cam.z}) translate(${-cam.cx}px,${-cam.cy}px)`;
+  const done=prog(t,CORE_FADE[0],CORE_FADE[1]);
+  for(const n of ORDER){
+    const o=P[n], m=o.m, [a,b]=SCH[n], inner=m.kind==='inner';
+    const pr=prog(t,a,b);
+    const e=inner?easeIO(pr):easeBack(pr);
+    const fin=clamp(( t-0.06*o.i)/0.7), fl=Math.sin(t*1.7+o.i)*7*(1-clamp(pr*4));
+    let x=lerp(m.ex,m.ax,e), y=lerp(m.ey,m.ay,e)+fl;
+    const dx=m.ax-m.ex, dy=m.ay-m.ey, dist=Math.hypot(dx,dy)||1;
+    const arc=Math.sin(Math.PI*clamp(pr))*dist*o.arc;
+    x+=(-dy/dist)*arc; y+=(dx/dist)*arc;
+    const rot=lerp(m.erot,0,easeIO(pr));
+    let sc=1, op=easeOut(fin), gl;
+    if(inner){
+      sc=lerp(1,CORE_SCALE,e);
+      if(done>0){sc=lerp(CORE_SCALE,CORE_SCALE*0.92,done); op*=1-easeIO(done);}
+      const pulse=Math.exp(-Math.pow((t-b)/0.25,2));
+      gl=op*(0.55*(1-pr)+0.35+0.9*pulse)*(1-done*.7);
+    }else{
+      sc=lerp(0.96,1,fin);
+      gl=op*0.8*Math.pow(1-clamp(pr*1.15),1.2);
+    }
+    o.el.style.transform=`translate(${x-m.w/2}px,${y-m.h/2}px) rotate(${rot}deg) scale(${sc})`;
+    o.el.style.opacity=op.toFixed(3);
+    o.glow.style.opacity=clamp(gl).toFixed(3);
+  }
+  PROPS.forEach(c=>{c.el.style.opacity=(0.62*amb).toFixed(3); c.el.style.transform=`rotate(${tReal*c.rate*c.dir}deg)`;});
+  const fp=prog(t,DONE_FLASH[0],DONE_FLASH[1]);
+  flash.style.opacity=(Math.sin(Math.PI*Math.pow(fp,.8))*0.9*(fp>0&&fp<1?1:0)).toFixed(3);
+  const sp=prog(t,6.05,7.0);
+  sweep.style.opacity=(sp>0&&sp<1?1:0);
+  sweep.style.backgroundPosition=`${lerp(100,0,easeIO(sp))}% 0`;
+  leds.forEach((d,i)=>{const lp=prog(t,6.1+i*0.06,6.9);d.style.opacity=(Math.sin(Math.PI*lp)*(lp>0&&lp<1?1:0)).toFixed(3);});
+  const tp=prog(t,TITLE_AT,TITLE_AT+0.55); $title.style.opacity=easeOut(tp); $brand.style.opacity=easeOut(tp); $title.style.transform=`translateY(${(1-easeOut(tp))*12}px)`;
+  wordEls.forEach((w,i)=>{
+    const u=(t-WORD_AT[i])/0.6; let o=0;
+    if(u>=0){ if(u<1){const steps=[1,.08,1,.25,1,.15,1]; o=steps[Math.min(steps.length-1,Math.floor(u*steps.length))];} else o=1; }
+    w.style.opacity=o;
+  });
+  const gp=prog(t,TAG_AT,BASE); $tag.style.opacity=easeOut(gp); $enter.style.opacity=easeOut(gp);
+  $enter.style.pointerEvents=gp>0.6?'auto':'none';
+  bgc.setTransform(DPR,0,0,DPR,0,0); bgc.clearRect(0,0,VW,VH);
+  for(const d of DUST){const px=((d.x+Math.sin(t*d.sp*6+d.ph)*0.02)%1)*VW, py=((d.y-t*d.sp*0.5+1000)%1)*VH;
+    bgc.globalAlpha=0.18*d.z; bgc.fillStyle='#9fe6ff'; bgc.beginPath(); bgc.arc(px,py,d.z*1.8,0,6.283); bgc.fill();}
+  bgc.globalAlpha=1;
+  fxc.setTransform(DPR,0,0,DPR,0,0); fxc.clearRect(0,0,VW,VH);
+  {const cr=Math.cos(cam.rot*Math.PI/180),sr=Math.sin(cam.rot*Math.PI/180),z=cam.z;
+  fxc.setTransform(DPR*z*cr,DPR*z*sr,-DPR*z*sr,DPR*z*cr,DPR*(VW/2-z*(cr*cam.cx-sr*cam.cy)),DPR*(VH/2-z*(sr*cam.cx+cr*cam.cy)));}
+  fxc.globalCompositeOperation='lighter';
+  for(const s of SPARKS){const dt=t-s.t0; if(dt<0||dt>s.life) continue; const k=dt/s.life;
+    const px=s.x+s.vx*dt*(1-k*.5), py=s.y+s.vy*dt*(1-k*.5)+60*dt*dt;
+    fxc.globalAlpha=(1-k)*0.95; fxc.fillStyle=k<.3?'#ffffff':'#6fdcff';
+    fxc.beginPath(); fxc.arc(px,py,s.sz/Math.sqrt(cam.z)*1.4*(1-k*.6),0,6.283); fxc.fill();}
+  fxc.globalCompositeOperation='source-over';
+  if(amb>0){ fxc.lineWidth=1.2/cam.z; fxc.strokeStyle='#bfefff';
+    for(const b of BUB){const c=PROPS[b.pi]; const a=(tReal*0.45*b.sp+b.ph)%1;
+      const px=c.x+(c.n==='thrMain'?50:30)+a*(c.n==='thrMain'?260:200), py=c.y+b.dy*a+Math.sin(tReal*3+b.wob)*4-a*a*40;
+      fxc.globalAlpha=amb*0.5*Math.sin(Math.PI*a); fxc.beginPath(); fxc.arc(px,py,b.sz*(0.6+a*0.7),0,6.283); fxc.stroke();} }
+  if(amb>0){ fxc.globalCompositeOperation='lighter';
+    LAYOUT.leds.forEach((l,i)=>{
+      const ph=tReal*0.75+i*0.9, ang=Math.PI+0.36+Math.sin(ph)*0.30, half=0.15+0.02*Math.sin(tReal*2.3+i), len=820;
+      const tx=l.x+Math.cos(ang)*len, ty=l.y+Math.sin(ang)*len;
+      const g=fxc.createLinearGradient(l.x,l.y,tx,ty);
+      const flick=0.9+0.1*Math.sin(tReal*9+i*2);
+      g.addColorStop(0,'rgba(210,245,255,'+(0.55*amb*flick)+')'); g.addColorStop(0.35,'rgba(120,215,255,'+(0.2*amb*flick)+')'); g.addColorStop(1,'rgba(80,190,255,0)');
+      fxc.fillStyle=g; fxc.beginPath(); fxc.moveTo(l.x,l.y);
+      fxc.lineTo(l.x+Math.cos(ang-half)*len, l.y+Math.sin(ang-half)*len); fxc.lineTo(l.x+Math.cos(ang+half)*len, l.y+Math.sin(ang+half)*len); fxc.closePath(); fxc.fill();
+      const k=((tReal*0.4+i*0.5)%1), pr=18+k*70, px=l.x+Math.cos(ang)*len*0.72, py=l.y+Math.sin(ang)*len*0.72;
+      fxc.globalAlpha=amb*(1-k)*0.6; fxc.lineWidth=2/cam.z; fxc.strokeStyle='#8fe6ff'; fxc.beginPath(); fxc.arc(px,py,pr,0,6.283); fxc.stroke();
+      fxc.globalAlpha=amb*0.8; fxc.fillStyle='#d8f6ff'; fxc.beginPath(); fxc.arc(px,py,4/Math.sqrt(cam.z),0,6.283); fxc.fill(); fxc.globalAlpha=1;
+    });
+    fxc.globalCompositeOperation='source-over'; }
+  if(amb>0){ fxc.globalCompositeOperation='lighter';
+    const ox=1040, oy=212, topY=cam.cy-VH/(2*cam.z)+VH*0.07/cam.z, nx=ox+Math.sin(tReal*0.5)*14, H=oy-topY;
+    for(let i=0;i<4;i++){const k=((tReal*0.55+i/4)%1), r=26+k*Math.min(300,H*0.45);
+      fxc.globalAlpha=amb*(1-k)*0.75; fxc.lineWidth=(2.6-k*1.4)/cam.z; fxc.strokeStyle='#8fe6ff';
+      fxc.beginPath(); fxc.arc(ox,oy-8,r,-Math.PI/2-0.75,-Math.PI/2+0.75); fxc.stroke();}
+    const g=fxc.createLinearGradient(ox,oy,nx,topY); g.addColorStop(0,'rgba(143,230,255,'+(0.6*amb)+')'); g.addColorStop(1,'rgba(143,230,255,'+(0.18*amb)+')');
+    fxc.globalAlpha=1; fxc.strokeStyle=g; fxc.lineWidth=1.6/cam.z; fxc.setLineDash([10/cam.z,14/cam.z]); fxc.lineDashOffset=tReal*40/cam.z;
+    fxc.beginPath(); fxc.moveTo(ox,oy); fxc.lineTo(nx,topY); fxc.stroke(); fxc.setLineDash([]);
+    for(let i=0;i<5;i++){const a=((tReal*0.32+i/5)%1), px=lerp(ox,nx,a), py=lerp(oy,topY,a);
+      fxc.globalAlpha=amb*Math.sin(Math.PI*a); fxc.fillStyle='#e6fbff'; fxc.beginPath(); fxc.arc(px,py,4.5/Math.sqrt(cam.z),0,6.283); fxc.fill();
+      fxc.globalAlpha*=0.35; fxc.beginPath(); fxc.arc(px,py,10/Math.sqrt(cam.z),0,6.283); fxc.fill();}
+    const nk=((tReal*0.55)%1); fxc.globalAlpha=amb*0.9; fxc.strokeStyle='#bff0ff'; fxc.lineWidth=2/cam.z;
+    fxc.beginPath(); fxc.moveTo(nx,topY-12/cam.z); fxc.lineTo(nx+12/cam.z,topY); fxc.lineTo(nx,topY+12/cam.z); fxc.lineTo(nx-12/cam.z,topY); fxc.closePath(); fxc.stroke();
+    fxc.globalAlpha=amb*(1-nk)*0.6; fxc.beginPath(); fxc.arc(nx,topY,(14+nk*46)/cam.z,0,6.283); fxc.stroke();
+    fxc.globalCompositeOperation='source-over'; fxc.globalAlpha=1; }
+  fxc.globalAlpha=1;
+}
+
+let t0=null, offset=0, finished=false, rafId=0;
+function finish(){
+  if(finished) return; finished=true;
+  window.dispatchEvent(new CustomEvent('splash:done'));
+  if(SPLASH_CONFIG.enterUrl && SPLASH_CONFIG.autoRedirectSeconds!=null) setTimeout(go,SPLASH_CONFIG.autoRedirectSeconds*1000);
+}
+function go(){ if(SPLASH_CONFIG.enterUrl) location.href=SPLASH_CONFIG.enterUrl; }
+function loop(now){
+  if(t0===null) t0=now-offset*1000;
+  const t=(now-t0)/1000;
+  if(t>=TOTAL) finish();
+  render(t); rafId=requestAnimationFrame(loop);
+}
+function seek(sec){cancelAnimationFrame(rafId);render(sec);}
+window.__splash={seek,render,TOTAL};
+$enter.addEventListener('click',()=>{window.dispatchEvent(new CustomEvent('splash:enter'));go();});
+window.addEventListener('keydown',e=>{if(e.key==='Enter'&&finished)go();});
+window.addEventListener('resize',resize);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+function start(){
+  resize();
+  world.classList.add('ready');
+  const seekQ=qs.get('t');
+  if(seekQ!==null){ render(parseFloat(seekQ)); return; }
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ render(TOTAL); finish(); return; }
+  render(0); rafId=requestAnimationFrame(loop);
+}
+
+// Preload & decode every image while filling the Aqua Scout logo with water, then zoom out loader and start animation
+(function preloadAssets(){
+  const preloader = document.getElementById('preloader');
+  const waterFill = document.getElementById('loaderWaterFill');
+  const logoShine = document.getElementById('loaderLogoShine');
+  const caption = document.getElementById('loaderCaption');
+
+  const imgs = [...document.querySelectorAll('#world img, #brand')];
+  const total = Math.max(1, imgs.length);
+  let done = 0;
+
+  function updateProgress(){
+    const pct = Math.min(100, Math.round((done / total) * 100));
+    waterFill.style.height = pct + '%';
+    caption.textContent = pct < 100 ? `Loading · ${pct}%` : 'Ready';
+  }
+
+  const tasks = imgs.map(img => new Promise(resolve => {
+    const finishOne = () => {
+      if (img.decode) {
+        img.decode().catch(() => {}).finally(() => { done++; updateProgress(); resolve(); });
+      } else {
+        done++; updateProgress(); resolve();
+      }
+    };
+    if (img.complete && img.naturalWidth > 0) {
+      finishOne();
+    } else {
+      img.addEventListener('load', finishOne, { once: true });
+      img.addEventListener('error', finishOne, { once: true });
+    }
+  }));
+
+  // Also ensure assembled.png (used for CSS mask sweep) is preloaded
+  tasks.push(new Promise(resolve => {
+    const m = new Image();
+    m.onload = m.onerror = resolve;
+    m.src = '/splash-assets/assembled.png';
+  }));
+
+  // Keep a smooth minimum display time (~900ms) so the water-fill logo looks intentional even on fast localhost
+  const minDelay = new Promise(r => setTimeout(r, 900));
+
+  Promise.all([Promise.all(tasks), minDelay]).then(() => {
+    waterFill.style.height = '100%';
+    logoShine.classList.add('full');
+    caption.textContent = 'Ready';
+    setTimeout(() => {
+      preloader.classList.add('zoom-out');
+      start();
+      setTimeout(() => { preloader.style.display = 'none'; }, 720);
+    }, 260);
+  });
+})();
+</script>
 </body>
 </html>

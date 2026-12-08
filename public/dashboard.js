@@ -30,7 +30,7 @@
   // Disconnect returns to Connect screen
   document.getElementById("disconnectBtn").addEventListener("click", () => {
     sessionStorage.removeItem("aquascout_connected");
-    window.location.href = "/?view=connect";
+    window.location.href = "/connect.html?view=connect";
   });
 
   // Tab switching
@@ -375,7 +375,7 @@
 
       addLogEntry(
         cfg.logNote,
-        generateHabitatSnapshot(state.zone, state.depth, state.clarity, 95, cfg.snapLabel)
+        generateHabitatSnapshot(state.zone, state.depth, state.clarity, 95, cfg.snapLabel, type)
       );
       showToast(`${cfg.clearedTitle}`);
     }, 4300);
@@ -859,25 +859,42 @@
   requestAnimationFrame(drawSimFrame);
 
   // ============================================================
-  // 2. Visual Habitat Camera Generator + Modal + Survey Log
+  // 2. Dynamic Category-Aware Habitat Camera Snapshot Generator
   // ============================================================
-  function generateHabitatSnapshot(zone, depthVal, clarityVal, healthPct, customLabel) {
+  function generateHabitatSnapshot(zone, depthVal, clarityVal, healthPct, customLabel, category) {
+    const cat = category || "oyster";
     const c = document.createElement("canvas");
     c.width = 480;
     c.height = 300;
     const g = c.getContext("2d");
 
+    // Category-specific underwater lighting gradient
     const bg = g.createLinearGradient(0, 0, 0, 300);
-    bg.addColorStop(0, "#124e70");
-    bg.addColorStop(0.55, "#0c3452");
-    bg.addColorStop(1, "#082036");
+    if (cat === "sediment") {
+      bg.addColorStop(0, "#3b4c47");
+      bg.addColorStop(0.55, "#2b3733");
+      bg.addColorStop(1, "#182220");
+    } else if (cat === "current") {
+      bg.addColorStop(0, "#0f5b8a");
+      bg.addColorStop(0.55, "#0a3b61");
+      bg.addColorStop(1, "#072038");
+    } else if (cat === "coral") {
+      bg.addColorStop(0, "#14577a");
+      bg.addColorStop(0.55, "#0e3857");
+      bg.addColorStop(1, "#092138");
+    } else {
+      bg.addColorStop(0, "#124e70");
+      bg.addColorStop(0.55, "#0c3452");
+      bg.addColorStop(1, "#082036");
+    }
     g.fillStyle = bg;
     g.fillRect(0, 0, 480, 300);
 
+    // Subtle sunlight shafts
     for (let i = 0; i < 4; i++) {
       const rx = 50 + i * 115;
       const ray = g.createLinearGradient(rx, 0, rx + 40, 220);
-      ray.addColorStop(0, "rgba(186, 230, 253, 0.16)");
+      ray.addColorStop(0, cat === "sediment" ? "rgba(214, 200, 165, 0.10)" : "rgba(186, 230, 253, 0.16)");
       ray.addColorStop(1, "rgba(186, 230, 253, 0)");
       g.fillStyle = ray;
       g.beginPath();
@@ -889,61 +906,165 @@
       g.fill();
     }
 
-    g.fillStyle = "#1a3b52";
+    // Seafloor contour
+    g.fillStyle = cat === "sediment" ? "#4b4232" : "#1a3b52";
     g.beginPath();
-    g.moveTo(0, 215);
-    g.quadraticCurveTo(140, 185, 270, 210);
-    g.quadraticCurveTo(380, 230, 480, 198);
+    g.moveTo(0, 218);
+    g.quadraticCurveTo(140, 190, 270, 214);
+    g.quadraticCurveTo(380, 232, 480, 202);
     g.lineTo(480, 300);
     g.lineTo(0, 300);
     g.closePath();
     g.fill();
 
-    const seed = Math.round((depthVal * 10 + clarityVal) % 30);
-    for (let i = 0; i < 14; i++) {
-      const ox = 115 + ((i * 23 + seed * 7) % 230);
-      const oy = 185 + ((i * 19 + seed * 3) % 68);
-      const rx = 14 + (i % 4) * 4;
-      const ry = 8 + (i % 3) * 3;
-      g.fillStyle = i % 3 === 0 ? "#4c6d82" : i % 2 === 0 ? "#38576d" : "#617c8c";
+    let bx = 98, by = 142, bw = 278, bh = 116;
+    let boxColor = "#22c55e";
+    let pillBg = "rgba(21, 128, 61, 0.92)";
+    let defaultLabel = `Oyster Cluster Health: ${healthPct}% · Safe for Diver Descent`;
+
+    if (cat === "coral") {
+      // Towering Coral Wall with reef ridges
+      g.fillStyle = "#c2410c";
       g.beginPath();
-      g.ellipse(ox, oy, rx, ry, (i % 5) * 0.2 - 0.4, 0, Math.PI * 2);
+      g.moveTo(110, 268);
+      g.lineTo(145, 132);
+      g.lineTo(205, 96);
+      g.lineTo(265, 118);
+      g.lineTo(318, 92);
+      g.lineTo(372, 148);
+      g.lineTo(398, 268);
+      g.closePath();
       g.fill();
-      g.strokeStyle = "rgba(226, 242, 255, 0.28)";
-      g.lineWidth = 1;
+
+      g.fillStyle = "#ea580c";
+      g.beginPath();
+      g.moveTo(140, 268);
+      g.lineTo(185, 148);
+      g.lineTo(240, 112);
+      g.lineTo(300, 138);
+      g.lineTo(355, 268);
+      g.closePath();
+      g.fill();
+
+      g.strokeStyle = "#fdba74";
+      g.lineWidth = 2;
       g.stroke();
+
+      bx = 112; by = 92; bw = 276; bh = 172;
+      boxColor = "#f97316";
+      pillBg = "rgba(194, 65, 12, 0.94)";
+      defaultLabel = "Coral Wall Detected · +0.6m Safe Clearance";
+    } else if (cat === "current") {
+      // Strong Cross-Current streaks + leaning seagrass
+      g.strokeStyle = "rgba(125, 211, 252, 0.72)";
+      g.lineWidth = 2.4;
+      for (let i = 0; i < 16; i++) {
+        const sx = 24 + ((i * 73) % 340);
+        const sy = 56 + ((i * 37) % 165);
+        g.beginPath();
+        g.moveTo(sx, sy);
+        g.lineTo(sx + 88, sy + 6);
+        g.stroke();
+      }
+      // Leaning kelp/seagrass blades
+      g.strokeStyle = "#2dd4bf";
+      g.lineWidth = 3;
+      for (let i = 0; i < 11; i++) {
+        const kx = 55 + i * 38;
+        g.beginPath();
+        g.moveTo(kx, 265);
+        g.quadraticCurveTo(kx + 28, 225, kx + 62, 198);
+        g.stroke();
+      }
+      bx = 82; by = 116; bw = 314; bh = 128;
+      boxColor = "#38bdf8";
+      pillBg = "rgba(29, 78, 216, 0.92)";
+      defaultLabel = "Strong Current (2.4 kt) · Thrusters Holding Course";
+    } else if (cat === "net") {
+      // Abandoned Ghost Fishing Net draped over reef
+      g.save();
+      g.strokeStyle = "rgba(251, 191, 36, 0.92)";
+      g.lineWidth = 2.1;
+      for (let r = 0; r <= 6; r++) {
+        const ny = 104 + r * 24;
+        g.beginPath();
+        g.moveTo(118, ny);
+        g.quadraticCurveTo(240, ny + 18, 362, ny - 4);
+        g.stroke();
+      }
+      for (let col = 0; col <= 9; col++) {
+        const nx = 118 + col * 27;
+        g.beginPath();
+        g.moveTo(nx, 100);
+        g.quadraticCurveTo(nx + 10, 175, nx - 6, 252);
+        g.stroke();
+      }
+      g.restore();
+
+      bx = 108; by = 96; bw = 264; bh = 160;
+      boxColor = "#f59e0b";
+      pillBg = "rgba(180, 83, 9, 0.94)";
+      defaultLabel = "Abandoned Fishing Net · GPS Tagged for Cleanup";
+    } else if (cat === "sediment") {
+      // Murky sand plume + green Sonar Vision overlay rings
+      const plume = g.createRadialGradient(240, 175, 25, 240, 175, 195);
+      plume.addColorStop(0, "rgba(194, 160, 108, 0.85)");
+      plume.addColorStop(0.55, "rgba(155, 128, 86, 0.55)");
+      plume.addColorStop(1, "rgba(155, 128, 86, 0)");
+      g.fillStyle = plume;
+      g.fillRect(0, 0, 480, 300);
+
+      // Green sonar vision circles
+      g.strokeStyle = "rgba(34, 197, 94, 0.82)";
+      g.lineWidth = 1.6;
+      [42, 82, 122].forEach((r) => {
+        g.beginPath();
+        g.arc(240, 160, r, 0, Math.PI * 2);
+        g.stroke();
+      });
+
+      bx = 96; by = 104; bw = 288; bh = 148;
+      boxColor = "#22c55e";
+      pillBg = "rgba(21, 128, 61, 0.92)";
+      defaultLabel = "Sediment Cloud (Low Clarity) · Sonar Vision Active";
+    } else {
+      // Natural Pearl Oyster Bed
+      const seed = Math.round((depthVal * 10 + clarityVal) % 30);
+      for (let i = 0; i < 14; i++) {
+        const ox = 115 + ((i * 23 + seed * 7) % 230);
+        const oy = 185 + ((i * 19 + seed * 3) % 68);
+        const rx = 14 + (i % 4) * 4;
+        const ry = 8 + (i % 3) * 3;
+        g.fillStyle = i % 3 === 0 ? "#4c6d82" : i % 2 === 0 ? "#38576d" : "#617c8c";
+        g.beginPath();
+        g.ellipse(ox, oy, rx, ry, (i % 5) * 0.2 - 0.4, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(226, 242, 255, 0.28)";
+        g.lineWidth = 1;
+        g.stroke();
+      }
     }
 
-    g.fillStyle = "rgba(224, 242, 254, 0.35)";
-    for (let i = 0; i < 24; i++) {
-      g.beginPath();
-      g.arc((i * 47 + seed * 11) % 470, (i * 31 + seed * 5) % 240, 1.3, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    const bx = 98;
-    const by = 148;
-    const bw = 278;
-    const bh = 114;
-    g.strokeStyle = "#22c55e";
+    // Bounding Box + Label Pill
+    g.strokeStyle = boxColor;
     g.lineWidth = 2;
     g.strokeRect(bx, by, bw, bh);
 
-    const labelText = customLabel || `Oyster Cluster Health: ${healthPct}% · Safe for Diver Descent`;
+    const labelText = customLabel || defaultLabel;
     g.font = "600 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
     const tw = g.measureText(labelText).width;
-    g.fillStyle = "rgba(21, 128, 61, 0.92)";
+    g.fillStyle = pillBg;
     g.fillRect(bx, by - 24, tw + 16, 22);
     g.fillStyle = "#ffffff";
     g.fillText(labelText, bx + 8, by - 9);
 
-    g.fillStyle = "rgba(15, 23, 42, 0.72)";
-    g.fillRect(12, 12, 225, 24);
+    g.fillStyle = "rgba(15, 23, 42, 0.76)";
+    g.fillRect(12, 12, 238, 24);
     g.fillStyle = "#e2f1ff";
     g.font = "600 11px ui-monospace, monospace";
-    g.fillText(`AQUA KINZA CAM · ${zone}`, 20, 28);
+    g.fillText(`AQUA KINZA · ${cat.toUpperCase()} VIEW`, 20, 28);
 
-    g.fillStyle = "rgba(15, 23, 42, 0.72)";
+    g.fillStyle = "rgba(15, 23, 42, 0.76)";
     g.fillRect(318, 12, 150, 24);
     g.fillStyle = "#bae6fd";
     g.fillText(`${Number(depthVal).toFixed(1)}m · Clarity ${clarityVal}%`, 326, 28);
@@ -1056,15 +1177,34 @@
     renderLogs();
   }
 
+  const captureCategories = [
+    { key: "coral", name: "Coral Wall", note: "Coral Wall detected — safe clearance confirmed for divers." },
+    { key: "net", name: "Fishing Net", note: "Abandoned Fishing Net spotted — GPS saved for marine cleanup." },
+    { key: "current", name: "Strong Current", note: "Strong Cross-Current recorded — Aqua Kinza holding steady." },
+    { key: "sediment", name: "Sediment Cloud", note: "Sediment Cloud captured — Sonar Vision active in low visibility." },
+    { key: "oyster", name: "Oyster Bed", note: "Healthy Pearl Oyster Bed observed — safe for diver descent." }
+  ];
+  let captureIdx = 0;
+
   document.getElementById("captureBtn").addEventListener("click", () => {
     const health = 92 + Math.floor(Math.random() * 6);
-    const snap = generateHabitatSnapshot(state.zone, state.depth + state.depthOffset, state.clarity, health);
-    addLogEntry(`Habitat photo captured — Oyster Cluster Health: ${health}% · Safe for Diver Descent.`, snap);
+    let chosen = null;
+    if (sim.activeHazard) {
+      chosen = captureCategories.find((c) => c.key === sim.activeHazard) || captureCategories[0];
+    } else {
+      chosen = captureCategories[captureIdx % captureCategories.length];
+      captureIdx += 1;
+    }
+
+    const shownDepth = state.depth + state.depthOffset;
+    const shownClarity = Math.max(52, Math.min(99, state.clarity + state.clarityOffset));
+    const snap = generateHabitatSnapshot(state.zone, shownDepth, shownClarity, health, null, chosen.key);
+    addLogEntry(`${chosen.name} Photo: ${chosen.note}`, snap);
 
     photoPreviewImg.src = snap;
-    photoMetaRow.innerHTML = `<span><strong>${state.zone}</strong> · Health ${health}%</span><span>${(state.depth + state.depthOffset).toFixed(1)} m · ${state.temp.toFixed(1)} °C · Clarity ${state.clarity}%</span>`;
+    photoMetaRow.innerHTML = `<span><strong>${chosen.name}</strong> · ${state.zone}</span><span>${shownDepth.toFixed(1)} m · ${state.temp.toFixed(1)} °C · Clarity ${shownClarity}%</span>`;
     photoModal.classList.add("open");
-    showToast("Habitat photo captured & added to Survey Log");
+    showToast(`${chosen.name} photo captured & saved to Survey Log`);
   });
 
   document.getElementById("logSnapshotBtn").addEventListener("click", () => {
