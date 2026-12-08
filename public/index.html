@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030B17" />
+  <meta name="description" content="AquaScout — Autonomous Underwater Vehicle (AUV) shark companion supporting UAE pearl divers and marine conservation." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AquaScout" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>AquaScout · AUV Control</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Animated Ocean Background -->
+  <div class="ocean-bg" aria-hidden="true">
+    <div class="ocean-grid"></div>
+    <div id="bubbleLayer"></div>
+  </div>
+
+  <main class="app-shell">
+    <!-- ======================================================
+         SCREEN 1: Start / Splash Screen (Auto-loads, no click)
+         ====================================================== -->
+    <section id="splashScreen" class="screen" aria-label="Welcome to AquaScout">
+      <div class="shark-emblem-wrap">
+        <div class="sonar-ring"></div>
+        <div class="sonar-ring"></div>
+        <div class="sonar-ring"></div>
+        <div class="shark-badge">
+          <!-- Custom AUV Shark SVG -->
+          <svg class="shark-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sharkGrad" x1="16" y1="30" x2="108" y2="90" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#E0F7FF" />
+                <stop offset="0.45" stop-color="#00E5FF" />
+                <stop offset="1" stop-color="#0EA5E9" />
+              </linearGradient>
+            </defs>
+            <!-- Dorsal fin -->
+            <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="url(#sharkGrad)" />
+            <!-- Tail fin -->
+            <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="url(#sharkGrad)" />
+            <!-- Streamlined AUV Shark body -->
+            <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="url(#sharkGrad)" />
+            <!-- Pectoral hydrofoil fin -->
+            <path d="M64 71L50 88C58 86 67 81 74 73" fill="#2DD4BF" opacity="0.92" />
+            <!-- Sensor gill slits -->
+            <path d="M77 55V64M82 54.5V64.5M87 55V64" stroke="#031124" stroke-width="2.2" stroke-linecap="round" />
+            <!-- Glowing optical camera eye -->
+            <circle cx="97" cy="57.5" r="3.4" fill="#031124" />
+            <circle cx="97.8" cy="56.8" r="1.4" fill="#F5D08A" />
+            <!-- Underwater acoustic nose ping -->
+            <path d="M115 55C118 58 118 62 115 65" stroke="#00E5FF" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="eyebrow">UAE Marine Conservation · AUV Shark</div>
+      <h1 class="welcome-title">Welcome to AquaScout</h1>
+      <p class="welcome-sub">
+        Autonomous underwater partner for pearl divers &amp; oyster habitat conservation.
+      </p>
+
+      <div class="loader-box">
+        <div class="loader-track">
+          <div id="splashProgress" class="loader-fill"></div>
+        </div>
+        <div class="loader-meta">
+          <span id="splashStatus">Initializing sonar array...</span>
+          <span id="splashPercent">0%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================
+         SCREEN 2: Connect to AUV (Only "Aqua Kinza")
+         ====================================================== -->
+    <section id="connectScreen" class="screen hidden" aria-label="Connect to AUV">
+      <div class="connect-header">
+        <div class="radar-pill">
+          <span class="pulse-dot"></span>
+          <span>1 AUV Detected Nearby</span>
+        </div>
+        <h2 class="connect-title">Connect to AUV</h2>
+        <p class="connect-sub">Select your AquaScout shark unit to begin mission telemetry.</p>
+      </div>
+
+      <!-- Only one AUV listed: Aqua Kinza -->
+      <article id="auvCard" class="auv-card">
+        <div class="auv-card-top">
+          <div class="auv-avatar">
+            <svg width="38" height="38" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#00E5FF" />
+              <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#00E5FF" />
+              <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#38BDF8" />
+              <path d="M64 71L50 88C58 86 67 81 74 73" fill="#2DD4BF" />
+              <circle cx="97" cy="57.5" r="3.4" fill="#031124" />
+              <circle cx="97.8" cy="56.8" r="1.4" fill="#F5D08A" />
+            </svg>
+          </div>
+          <div class="auv-info">
+            <div class="auv-name-row">
+              <h3 class="auv-name">Aqua Kinza</h3>
+              <span class="auv-model-tag">AUV Shark</span>
+            </div>
+            <p class="auv-meta">Acoustic Link Ready · Unit AQ-01</p>
+          </div>
+        </div>
+
+        <div class="auv-specs">
+          <div class="spec-item">
+            <span class="spec-label">Signal</span>
+            <span class="spec-val good">Strong</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Battery</span>
+            <span class="spec-val">94%</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">Hull Seal</span>
+            <span class="spec-val good">OK</span>
+          </div>
+        </div>
+
+        <button id="connectBtn" class="btn-connect" type="button">
+          <span id="connectBtnLabel">Connect to Aqua Kinza</span>
+        </button>
+
+        <!-- Shown after clicking Connect -> Connected -> Loading new page -->
+        <div id="connectProgressWrap" class="connect-progress-wrap" aria-live="polite">
+          <div id="connectedBanner" class="connected-banner" style="display: none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <span>Connected to Aqua Kinza</span>
+          </div>
+          <div class="loader-track">
+            <div id="connectProgress" class="loader-fill"></div>
+          </div>
+          <div class="loader-meta">
+            <span id="connectStatusText">Pairing acoustic modem...</span>
+            <span id="connectPercent">0%</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="connect-footer-note">
+        <span>Observation-only marine conservation AUV · Non-invasive</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
