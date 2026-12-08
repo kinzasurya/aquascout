@@ -176,6 +176,29 @@
       <div class="panel-card">
         <div class="panel-head">
           <div>
+            <h2 class="panel-title">Live Autonomous Hazard Simulation</h2>
+            <p class="panel-subtitle">Trigger real marine hazards to watch Aqua Kinza react autonomously</p>
+          </div>
+          <span id="simStatusTag" class="mission-tag">Cruising Normally</span>
+        </div>
+
+        <div class="sim-canvas-wrap">
+          <canvas id="simCanvas"></canvas>
+          <div id="simHudBadge" class="sonar-hud-badge">AUTOPILOT: NOMINAL · CLEARANCE 2.4m</div>
+          <div id="simHudRight" class="sonar-hud-right">Side-Profile View</div>
+        </div>
+
+        <div class="sim-btn-grid">
+          <button class="sim-trigger-btn" type="button" data-hazard="coral">Coral Wall</button>
+          <button class="sim-trigger-btn" type="button" data-hazard="current">Strong Current</button>
+          <button class="sim-trigger-btn" type="button" data-hazard="net">Fishing Net</button>
+          <button class="sim-trigger-btn" type="button" data-hazard="sediment">Sediment Cloud</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
             <h2 class="panel-title">AUV System &amp; Habitat Status</h2>
             <p class="panel-subtitle">Real-time health checks and current survey zone</p>
           </div>
@@ -193,11 +216,11 @@
           </li>
           <li>
             <span class="status-list-label">Buoyancy Control</span>
-            <span class="status-list-val ok">Neutral · Balanced</span>
+            <span id="buoyancyVal" class="status-list-val ok">Neutral · Balanced</span>
           </li>
           <li>
             <span class="status-list-label">Onboard Camera</span>
-            <span class="status-list-val">Ready · Observation Mode</span>
+            <span id="cameraModeVal" class="status-list-val">Ready · Observation Mode</span>
           </li>
           <li>
             <span class="status-list-label">Marine Habitat Safety</span>
@@ -209,7 +232,6 @@
           <button id="captureBtn" class="btn-primary-sm" type="button">Take Habitat Photo</button>
           <button id="logSnapshotBtn" class="btn-secondary-sm" type="button">Save Sensor Snapshot</button>
           <button id="returnDiverBtn" class="btn-secondary-sm" type="button">Return to Diver</button>
-          <button id="hazardBtn" class="btn-hazard" type="button">Simulate Reef Hazard</button>
         </div>
       </div>
     </section>
@@ -288,6 +310,12 @@
             <span id="routePhotos" class="status-list-val">18 photos · Safe visibility for divers</span>
           </li>
         </ul>
+
+        <!-- Problems Encountered & Autonomously Solved on Past Route -->
+        <div class="incident-box">
+          <div class="incident-box-title">Problems Encountered &amp; AI Responses</div>
+          <ul id="routeIncidentList" class="incident-list"></ul>
+        </div>
 
         <div class="control-row">
           <button id="toggleRouteBtn" class="btn-primary-sm" type="button"><span>Pause Replay</span></button>

@@ -1,6 +1,6 @@
 /* ============================================================
-   AquaScout Dashboard — Power ON, Reef Hazard, Visual Camera,
-   Past Routes (Sonar/Camera), ROI Calculator & Booth QR
+   AquaScout Dashboard — Visual Hazard Simulator (4 Scenarios),
+   Past Routes w/ Incidents, Visual Camera/Sonar, ROI & Booth QR
    ============================================================ */
 
 (function () {
@@ -46,8 +46,8 @@
     tabPanels.forEach((p) => {
       p.classList.toggle("active", p.id === `tab-${target}`);
     });
-    if (target === "routes") {
-      setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+    if (target === "routes" || target === "telemetry") {
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 25);
     }
   }
 
@@ -99,6 +99,8 @@
   const powerBannerSub = document.getElementById("powerBannerSub");
   const overviewModeTag = document.getElementById("overviewModeTag");
   const overviewSector = document.getElementById("overviewSector");
+  const buoyancyVal = document.getElementById("buoyancyVal");
+  const cameraModeVal = document.getElementById("cameraModeVal");
   const habitatSafetyVal = document.getElementById("habitatSafetyVal");
   const diveTimerEl = document.getElementById("diveTimer");
 
@@ -120,7 +122,7 @@
     clarity: 92,
     battery: 94,
     replaying: true,
-    routeView: "sonar", // "sonar" | "camera"
+    routeView: "sonar",
     routeIndex: 0,
     routeT: 0.1,
     zone: "OYSTER BED ALPHA"
@@ -175,15 +177,15 @@
 
   function renderTelemetry() {
     const shownDepth = +(state.depth + state.depthOffset).toFixed(1);
-    const shownClarity = Math.max(60, Math.min(99, state.clarity + state.clarityOffset));
+    const shownClarity = Math.max(52, Math.min(99, state.clarity + state.clarityOffset));
     const pressure = (1 + shownDepth * 0.1).toFixed(2);
-    const ntu = (1.1 + (100 - shownClarity) * 0.05).toFixed(1);
+    const ntu = (1.1 + (100 - shownClarity) * 0.08).toFixed(1);
 
     valDepth.textContent = shownDepth.toFixed(1);
     valPressure.textContent = `Pressure: ${pressure} atm`;
     valTemp.textContent = state.temp.toFixed(1);
     valClarity.textContent = String(shownClarity);
-    valTurbidity.textContent = `${ntu} NTU · ${shownClarity >= 88 ? "Clear" : "Sediment Plume"}`;
+    valTurbidity.textContent = `${ntu} NTU · ${shownClarity >= 85 ? "Clear" : "Low Visibility"}`;
     valBattery.textContent = String(state.battery);
     overviewSector.textContent = `${state.zone} · 24.48°N 54.37°E`;
   }
@@ -203,75 +205,427 @@
   }, 1000);
 
   // ============================================================
-  // 1. Live "Simulate Reef Hazard" / AI Obstacle Avoidance
+  // 1. Live Visual Autonomous Hazard Simulation (#simCanvas)
   // ============================================================
-  const hazardBtn = document.getElementById("hazardBtn");
+  const simCanvas = document.getElementById("simCanvas");
+  const simCtx = simCanvas.getContext("2d");
+  const simStatusTag = document.getElementById("simStatusTag");
+  const simHudBadge = document.getElementById("simHudBadge");
+  const simHudRight = document.getElementById("simHudRight");
+  const simBtns = document.querySelectorAll(".sim-trigger-btn");
+
   const hazardBanner = document.getElementById("hazardBanner");
   const hazardTitle = document.getElementById("hazardTitle");
   const hazardSub = document.getElementById("hazardSub");
   const hazardBadge = document.getElementById("hazardBadge");
-  let hazardRunning = false;
 
-  hazardBtn.addEventListener("click", () => {
-    if (hazardRunning) return;
-    hazardRunning = true;
-    hazardBtn.disabled = true;
+  const sim = {
+    activeHazard: null, // null | "coral" | "current" | "net" | "sediment"
+    startTime: 0,
+    durationMs: 5600,
+    scroll: 0,
+    auvY: 0, // normalized offset (-1 up, +1 down)
+    auvPitch: 0,
+    sonarPing: 0
+  };
 
-    // Phase 1: Obstacle Detected
+  const hazardConfigs = {
+    coral: {
+      title: "Coral Wall Detected at 1.2m — AI Rerouting +0.6m",
+      sub: "Front sonar locked onto reef shelf · Autonomous buoyancy ascent active",
+      clearedTitle: "Coral Wall Cleared — Resuming Safe Course",
+      clearedSub: "Maintained 1.8m clearance above reef · Zero habitat disturbance",
+      hud: "AVOIDANCE: CORAL WALL 1.2m · ASCENDING +0.6m",
+      buoyancy: "Ascending (+0.6m Clearance)",
+      camera: "Optical Tracking · Reef Mapped",
+      safety: "AI Rerouting +0.6m (Coral Wall)",
+      depthOff: -0.6,
+      clarityOff: -5,
+      logNote: "AI Avoidance: Coral wall detected at 1.2m — ascended +0.6m cleanly with zero reef contact.",
+      snapLabel: "Coral Wall Cleared · +0.6m Margin"
+    },
+    current: {
+      title: "Strong Cross-Current (2.4 kt) — Stabilizing Thrusters",
+      sub: "Side-drift detected in Gulf channel · Counter-thrust & trim engaged",
+      clearedTitle: "Current Stabilized — Holding Pre-Programmed Track",
+      clearedSub: "Lateral drift kept under 0.1m · Safe diver escort maintained",
+      hud: "STABILIZING: 2.4 kt CURRENT · THRUSTERS 78%",
+      buoyancy: "Active Trim · Holding Depth",
+      camera: "Gyro-Stabilized · Locked",
+      safety: "Counter-Thrust Engaged (2.4 kt)",
+      depthOff: 0.2,
+      clarityOff: -6,
+      logNote: "AI Stabilization: 2.4 kt Gulf cross-current countered automatically using side-thrusters.",
+      snapLabel: "2.4 kt Current Stabilized · On Track"
+    },
+    net: {
+      title: "Abandoned Fishing Net Ahead (1.5m) — Rerouting Around",
+      sub: "Entanglement hazard identified · Braking and arcing over debris",
+      clearedTitle: "Fishing Net Avoided — Tagged for Conservation Cleanup",
+      clearedSub: "GPS pin saved for EAD marine cleanup team · Zero entanglement",
+      hud: "HAZARD: GHOST NET 1.5m · ARCING OVER",
+      buoyancy: "Evasive Arc (+0.8m Over Net)",
+      camera: "Debris Tagged · GPS Logged",
+      safety: "Avoiding Ghost Net · Cleanup Pin Saved",
+      depthOff: -0.8,
+      clarityOff: -4,
+      logNote: "AI Hazard Avoidance: Abandoned fishing net detected at 1.5m — routed safely over debris and pinned GPS for cleanup.",
+      snapLabel: "Ghost Net Avoided · Cleanup Pinned"
+    },
+    sediment: {
+      title: "Dense Sediment Cloud — Switching to Sonar Guidance",
+      sub: "Optical clarity dropped to 64% · Side-Scan Sonar guiding safely",
+      clearedTitle: "Visibility Restored — Returning to Optical Camera Mode",
+      clearedSub: "Navigated through turbidity plume using acoustic sonar pings",
+      hud: "LOW VISIBILITY (64%) · SONAR GUIDANCE ACTIVE",
+      buoyancy: "Steady Hold · Slow Survey Speed",
+      camera: "Sonar Fallback Active (Murky Water)",
+      safety: "Sonar Navigation · Safe Distance",
+      depthOff: -0.2,
+      clarityOff: -28,
+      logNote: "AI Sensor Fallback: Dense sediment plume dropped clarity to 64% — switched seamlessly to Sonar Guidance.",
+      snapLabel: "Sonar Guidance · Clarity Restored"
+    }
+  };
+
+  function resizeSimCanvas() {
+    const rect = simCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    simCanvas.width = rect.width * dpr;
+    simCanvas.height = rect.height * dpr;
+    simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeSimCanvas);
+  resizeSimCanvas();
+
+  function triggerHazard(type) {
+    if (sim.activeHazard) return;
+    const cfg = hazardConfigs[type];
+    if (!cfg) return;
+
+    sim.activeHazard = type;
+    sim.startTime = performance.now();
+
+    simBtns.forEach((b) => {
+      b.disabled = true;
+      b.classList.toggle("active", b.dataset.hazard === type);
+    });
+
     hazardBanner.classList.remove("resolved");
     hazardBanner.classList.add("visible");
-    hazardTitle.textContent = "Coral Wall Detected at 1.2m — AI Rerouting +0.5m";
-    hazardSub.textContent = "Front sonar triggered · Adjusting buoyancy upward to protect reef";
-    hazardBadge.textContent = "AI Avoiding";
+    hazardTitle.textContent = cfg.title;
+    hazardSub.textContent = cfg.sub;
+    hazardBadge.textContent = "AI Reacting";
     hazardBadge.style.background = "#fee2e2";
     hazardBadge.style.color = "#b91c1c";
 
-    state.depthOffset = -0.5;
-    state.clarityOffset = -7;
-    habitatSafetyVal.textContent = "AI Rerouting +0.5m (Coral Clearance)";
+    simStatusTag.textContent = "Hazard Active";
+    simStatusTag.style.background = "#fee2e2";
+    simStatusTag.style.color = "#b91c1c";
+    simHudBadge.textContent = cfg.hud;
+
+    state.depthOffset = cfg.depthOff;
+    state.clarityOffset = cfg.clarityOff;
+    buoyancyVal.textContent = cfg.buoyancy;
+    cameraModeVal.textContent = cfg.camera;
+    habitatSafetyVal.textContent = cfg.safety;
     habitatSafetyVal.style.color = "#b91c1c";
-    overviewModeTag.textContent = "Obstacle Avoidance";
+    overviewModeTag.textContent = "AI Avoidance";
     renderTelemetry();
 
-    // Phase 2: Clearing obstacle
-    setTimeout(() => {
-      hazardTitle.textContent = "Autonomous Ascent Complete — Clearing Reef Shelf";
-      hazardSub.textContent = "Maintaining 1.8m safe margin above pearl-oyster habitat";
-      hazardBadge.textContent = "Clearing";
-      state.depthOffset = -0.7;
-      state.clarityOffset = -3;
-      renderTelemetry();
-    }, 1800);
-
-    // Phase 3: Cleared safely
+    // Resolved phase at ~4.4s
     setTimeout(() => {
       hazardBanner.classList.add("resolved");
-      hazardTitle.textContent = "Reef Hazard Cleared — Resuming Safe Course";
-      hazardSub.textContent = "Zero reef contact · Avoidance maneuver logged for researchers";
+      hazardTitle.textContent = cfg.clearedTitle;
+      hazardSub.textContent = cfg.clearedSub;
       hazardBadge.textContent = "Cleared";
       hazardBadge.style.background = "#dcfce7";
       hazardBadge.style.color = "#15803d";
 
+      simStatusTag.textContent = "Hazard Cleared";
+      simStatusTag.style.background = "#dcfce7";
+      simStatusTag.style.color = "#15803d";
+
       state.depthOffset = 0;
       state.clarityOffset = 0;
+      buoyancyVal.textContent = "Neutral · Balanced";
+      cameraModeVal.textContent = "Ready · Observation Mode";
       habitatSafetyVal.textContent = "Non-Invasive · Safe Distance";
       habitatSafetyVal.style.color = "";
       overviewModeTag.textContent = state.poweredOn ? "Live Telemetry" : "Standby";
       renderTelemetry();
 
       addLogEntry(
-        "AI Obstacle Avoidance: Coral wall detected at 1.2m — autonomously rerouted +0.5m with zero reef contact.",
-        generateHabitatSnapshot(state.zone, state.depth, state.clarity, 96, "Reef Cleared · +0.5m Margin")
+        cfg.logNote,
+        generateHabitatSnapshot(state.zone, state.depth, state.clarity, 95, cfg.snapLabel)
       );
-      showToast("AI avoidance complete — reef cleared safely");
-    }, 3600);
+      showToast(`${cfg.clearedTitle}`);
+    }, 4300);
 
+    // Finish & reset controls at ~5.8s
     setTimeout(() => {
+      sim.activeHazard = null;
       hazardBanner.classList.remove("visible", "resolved");
-      hazardRunning = false;
-      hazardBtn.disabled = false;
-    }, 6200);
+      simStatusTag.textContent = "Cruising Normally";
+      simStatusTag.style.background = "";
+      simStatusTag.style.color = "";
+      simHudBadge.textContent = "AUTOPILOT: NOMINAL · CLEARANCE 2.4m";
+      simBtns.forEach((b) => {
+        b.disabled = false;
+        b.classList.remove("active");
+      });
+    }, 5800);
+  }
+
+  simBtns.forEach((btn) => {
+    btn.addEventListener("click", () => triggerHazard(btn.dataset.hazard));
   });
+
+  function drawSharkAUV(g, x, y, pitch, firingThrusters, sonarMode) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(pitch);
+
+    // Stabilizing thruster plumes when countering current or climbing
+    if (firingThrusters) {
+      g.fillStyle = "rgba(56, 189, 248, 0.7)";
+      for (let i = 0; i < 3; i++) {
+        g.beginPath();
+        g.arc(-34 - i * 8, (Math.random() - 0.5) * 6, 3.2 - i * 0.7, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "rgba(147, 197, 253, 0.85)";
+      g.beginPath();
+      g.moveTo(-4, 12);
+      g.lineTo(-10, 26);
+      g.lineTo(2, 26);
+      g.closePath();
+      g.fill();
+    }
+
+    // Sonar cone forward when in sonar mode or obstacle detected
+    if (sonarMode) {
+      sim.sonarPing = (sim.sonarPing + 0.04) % 1;
+      const r = 24 + sim.sonarPing * 95;
+      g.strokeStyle = `rgba(34, 197, 94, ${1 - sim.sonarPing})`;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(28, 0, r, -0.48, 0.48);
+      g.stroke();
+    }
+
+    // Tail fin
+    g.fillStyle = "#93c5fd";
+    g.beginPath();
+    g.moveTo(-26, 0);
+    g.lineTo(-42, -13);
+    g.lineTo(-34, 0);
+    g.lineTo(-42, 12);
+    g.closePath();
+    g.fill();
+
+    // Dorsal fin
+    g.fillStyle = "#e2f1ff";
+    g.beginPath();
+    g.moveTo(-6, -8);
+    g.lineTo(4, -22);
+    g.lineTo(12, -8);
+    g.closePath();
+    g.fill();
+
+    // Streamlined shark body
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.moveTo(-28, 0);
+    g.quadraticCurveTo(0, -14, 34, 0);
+    g.quadraticCurveTo(4, 14, -28, 0);
+    g.closePath();
+    g.fill();
+
+    // Pectoral fin
+    g.fillStyle = "#38bdf8";
+    g.beginPath();
+    g.moveTo(2, 5);
+    g.lineTo(-10, 17);
+    g.lineTo(10, 8);
+    g.closePath();
+    g.fill();
+
+    // Camera eye
+    g.fillStyle = "#181c3c";
+    g.beginPath();
+    g.arc(22, -2, 2.6, 0, Math.PI * 2);
+    g.fill();
+
+    g.restore();
+  }
+
+  function drawSimFrame(now) {
+    const rect = simCanvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+
+    if (w > 0 && h > 0) {
+      sim.scroll += sim.activeHazard === "current" ? 3.2 : 1.4;
+
+      // Underwater gradient
+      const bg = simCtx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, "#153257");
+      bg.addColorStop(0.7, "#112445");
+      bg.addColorStop(1, "#0d1b36");
+      simCtx.fillStyle = bg;
+      simCtx.fillRect(0, 0, w, h);
+
+      // Subtle depth grid lines
+      simCtx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      simCtx.lineWidth = 1;
+      for (let y = 40; y < h - 30; y += 40) {
+        simCtx.beginPath();
+        simCtx.moveTo(0, y);
+        simCtx.lineTo(w, y);
+        simCtx.stroke();
+      }
+
+      // Moving sandy seabed
+      simCtx.fillStyle = "#1d3554";
+      simCtx.beginPath();
+      simCtx.moveTo(0, h - 28);
+      for (let x = 0; x <= w; x += 24) {
+        simCtx.lineTo(x, h - 28 + Math.sin((x + sim.scroll) * 0.025) * 6);
+      }
+      simCtx.lineTo(w, h);
+      simCtx.lineTo(0, h);
+      simCtx.closePath();
+      simCtx.fill();
+
+      // Compute simulation progress (0..1)
+      let p = 0;
+      if (sim.activeHazard) {
+        p = Math.min(1, (now - sim.startTime) / 4800);
+      }
+
+      const auvX = w * 0.28;
+      let targetY = h * 0.52 + Math.sin(now / 700) * 4;
+      let targetPitch = Math.cos(now / 700) * 0.03;
+      let thrusters = false;
+      let sonar = false;
+
+      if (sim.activeHazard === "coral") {
+        sonar = true;
+        // Coral wall moves from right to left across canvas
+        const obsX = w + 50 - p * (w + 180);
+        const obsH = 98;
+        simCtx.fillStyle = "#ea580c";
+        simCtx.beginPath();
+        simCtx.moveTo(obsX - 38, h - 22);
+        simCtx.lineTo(obsX - 24, h - 22 - obsH * 0.72);
+        simCtx.lineTo(obsX - 6, h - 22 - obsH);
+        simCtx.lineTo(obsX + 16, h - 22 - obsH * 0.85);
+        simCtx.lineTo(obsX + 36, h - 22);
+        simCtx.closePath();
+        simCtx.fill();
+        simCtx.strokeStyle = "#fdba74";
+        simCtx.lineWidth = 1.5;
+        simCtx.stroke();
+
+        // Label on coral wall
+        simCtx.font = "600 10px -apple-system, sans-serif";
+        simCtx.fillStyle = "#fed7aa";
+        simCtx.fillText("CORAL WALL", obsX - 30, h - 28 - obsH);
+
+        // AUV climbs up smoothly as coral approaches
+        if (p > 0.08 && p < 0.82) {
+          const climb = Math.sin(((p - 0.08) / 0.74) * Math.PI);
+          targetY = h * 0.52 - climb * 64;
+          targetPitch = p < 0.42 ? -0.26 : 0.14;
+          thrusters = true;
+
+          // Green clearance arc
+          simCtx.save();
+          simCtx.setLineDash([5, 5]);
+          simCtx.strokeStyle = "#22c55e";
+          simCtx.lineWidth = 1.8;
+          simCtx.beginPath();
+          simCtx.moveTo(auvX + 24, targetY);
+          simCtx.quadraticCurveTo(obsX, h - 42 - obsH, obsX + 80, h * 0.52);
+          simCtx.stroke();
+          simCtx.restore();
+        }
+      } else if (sim.activeHazard === "current") {
+        thrusters = true;
+        // Fast horizontal current streaks sweeping left
+        simCtx.strokeStyle = "rgba(125, 211, 252, 0.55)";
+        simCtx.lineWidth = 2;
+        for (let i = 0; i < 12; i++) {
+          const cx = ((w - ((sim.scroll * 3.5 + i * 95) % (w + 120))) + w + 120) % (w + 120) - 60;
+          const cy = 28 + (i * 31) % (h - 65);
+          simCtx.beginPath();
+          simCtx.moveTo(cx, cy);
+          simCtx.lineTo(cx + 46, cy);
+          simCtx.stroke();
+        }
+        targetY = h * 0.52 + Math.sin(now / 140) * 5;
+        targetPitch = -0.09;
+      } else if (sim.activeHazard === "net") {
+        sonar = true;
+        const netX = w + 60 - p * (w + 180);
+        const netY = h * 0.54;
+        // Draw tangled ghost net mesh
+        simCtx.save();
+        simCtx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+        simCtx.lineWidth = 1.4;
+        for (let r = -22; r <= 22; r += 11) {
+          simCtx.beginPath();
+          simCtx.moveTo(netX - 28, netY + r);
+          simCtx.lineTo(netX + 28, netY + r + Math.sin(r) * 4);
+          simCtx.stroke();
+        }
+        for (let c = -24; c <= 24; c += 12) {
+          simCtx.beginPath();
+          simCtx.moveTo(netX + c, netY - 26);
+          simCtx.lineTo(netX + c + 4, netY + 28);
+          simCtx.stroke();
+        }
+        simCtx.font = "600 10px -apple-system, sans-serif";
+        simCtx.fillStyle = "#fde68a";
+        simCtx.fillText("GHOST NET", netX - 26, netY - 32);
+        simCtx.restore();
+
+        if (p > 0.08 && p < 0.84) {
+          const arc = Math.sin(((p - 0.08) / 0.76) * Math.PI);
+          targetY = h * 0.54 - arc * 68;
+          targetPitch = p < 0.44 ? -0.28 : 0.16;
+          thrusters = true;
+        }
+      } else if (sim.activeHazard === "sediment") {
+        sonar = true;
+        // Drifting murky sediment cloud
+        const cloudX = w + 100 - p * (w + 260);
+        const cloudGrad = simCtx.createRadialGradient(cloudX, h * 0.55, 18, cloudX, h * 0.55, 130);
+        cloudGrad.addColorStop(0, "rgba(180, 145, 95, 0.78)");
+        cloudGrad.addColorStop(0.6, "rgba(148, 120, 82, 0.45)");
+        cloudGrad.addColorStop(1, "rgba(148, 120, 82, 0)");
+        simCtx.fillStyle = cloudGrad;
+        simCtx.beginPath();
+        simCtx.arc(cloudX, h * 0.55, 130, 0, Math.PI * 2);
+        simCtx.fill();
+
+        simCtx.font = "600 10px -apple-system, sans-serif";
+        simCtx.fillStyle = "#fef3c7";
+        simCtx.fillText("SEDIMENT PLUME · SONAR GUIDANCE", cloudX - 85, h * 0.25);
+        targetY = h * 0.44;
+      }
+
+      sim.auvY += (targetY - sim.auvY) * 0.14;
+      sim.auvPitch += (targetPitch - sim.auvPitch) * 0.14;
+
+      drawSharkAUV(simCtx, auvX, sim.auvY || h * 0.52, sim.auvPitch, thrusters, sonar);
+    }
+
+    requestAnimationFrame(drawSimFrame);
+  }
+  requestAnimationFrame(drawSimFrame);
 
   // ============================================================
   // 2. Visual Habitat Camera Generator + Modal + Survey Log
@@ -282,7 +636,6 @@
     c.height = 300;
     const g = c.getContext("2d");
 
-    // Realistic underwater turquoise-to-navy seabed gradient
     const bg = g.createLinearGradient(0, 0, 0, 300);
     bg.addColorStop(0, "#124e70");
     bg.addColorStop(0.55, "#0c3452");
@@ -290,7 +643,6 @@
     g.fillStyle = bg;
     g.fillRect(0, 0, 480, 300);
 
-    // Subtle sunlight shafts from surface
     for (let i = 0; i < 4; i++) {
       const rx = 50 + i * 115;
       const ray = g.createLinearGradient(rx, 0, rx + 40, 220);
@@ -306,7 +658,6 @@
       g.fill();
     }
 
-    // Sandy Arabian Gulf seafloor contour
     g.fillStyle = "#1a3b52";
     g.beginPath();
     g.moveTo(0, 215);
@@ -317,7 +668,6 @@
     g.closePath();
     g.fill();
 
-    // Reef shelf & pearl-oyster cluster shapes
     const seed = Math.round((depthVal * 10 + clarityVal) % 30);
     for (let i = 0; i < 14; i++) {
       const ox = 115 + ((i * 23 + seed * 7) % 230);
@@ -333,7 +683,6 @@
       g.stroke();
     }
 
-    // Floating marine particles
     g.fillStyle = "rgba(224, 242, 254, 0.35)";
     for (let i = 0; i < 24; i++) {
       g.beginPath();
@@ -341,7 +690,6 @@
       g.fill();
     }
 
-    // AI Overlay Bounding Box around Oyster Cluster
     const bx = 98;
     const by = 148;
     const bw = 278;
@@ -350,7 +698,6 @@
     g.lineWidth = 2;
     g.strokeRect(bx, by, bw, bh);
 
-    // Label pill above AI box
     const labelText = customLabel || `Oyster Cluster Health: ${healthPct}% · Safe for Diver Descent`;
     g.font = "600 11.5px -apple-system, BlinkMacSystemFont, sans-serif";
     const tw = g.measureText(labelText).width;
@@ -359,14 +706,12 @@
     g.fillStyle = "#ffffff";
     g.fillText(labelText, bx + 8, by - 9);
 
-    // Top-left Camera HUD
     g.fillStyle = "rgba(15, 23, 42, 0.72)";
     g.fillRect(12, 12, 225, 24);
     g.fillStyle = "#e2f1ff";
     g.font = "600 11px ui-monospace, monospace";
     g.fillText(`AQUA KINZA CAM · ${zone}`, 20, 28);
 
-    // Bottom-right Depth/Clarity HUD
     g.fillStyle = "rgba(15, 23, 42, 0.72)";
     g.fillRect(318, 12, 150, 24);
     g.fillStyle = "#bae6fd";
@@ -548,11 +893,9 @@
     const totalUsd = hwCost + maintCost + dataCost;
     const totalAed = Math.round(totalUsd * 3.67);
 
-    // Survey hours saved per dive (1.5h Basic, 2.2h Pro with Side-Scan Sonar & eDNA)
     const hrsPerDive = selectedPkg === "pro" ? 2.2 : 1.5;
     const annualHours = Math.round(divesPerMonth * 12 * hrsPerDive);
 
-    // Diver risk reduction & boat charter cost saved (~$250 Basic / $340 Pro per dive)
     const riskPct = selectedPkg === "pro" ? 84 : 62;
     const savingsPerDive = selectedPkg === "pro" ? 340 : 250;
     const annualSavingsUsd = divesPerMonth * 12 * savingsPerDive;
@@ -587,7 +930,7 @@
   updateROI();
 
   // ============================================================
-  // 4. Past Routes Tab — Side-Scan Sonar + Habitat Camera Toggle
+  // 4. Past Routes Tab — Incidents + Side-Scan Sonar / Camera
   // ============================================================
   const pastRoutes = [
     {
@@ -601,6 +944,20 @@
       temp: "26.7",
       habitat: "Healthy · Dense pearl-oyster bed",
       photos: "18 photos · Safe visibility for divers",
+      incidents: [
+        {
+          x: 0.47,
+          y: 0.31,
+          label: "Coral Ridge",
+          text: "<strong>09:24 · Coral Ridge at 1.2m:</strong> AI ascended +0.6m automatically to clear reef shelf with zero contact."
+        },
+        {
+          x: 0.72,
+          y: 0.45,
+          label: "Sediment Plume",
+          text: "<strong>09:35 · Sediment Cloud (Clarity 66%):</strong> Switched briefly to Side-Scan Sonar guidance until visibility cleared."
+        }
+      ],
       waypoints: [
         { x: 0.16, y: 0.72, name: "DIVER SUPPORT", color: "#F5D08A" },
         { x: 0.32, y: 0.34, name: "OYSTER BED ALPHA", color: "#2DD4BF" },
@@ -620,6 +977,20 @@
       temp: "26.9",
       habitat: "Stable · Active marine life nearby",
       photos: "12 photos · Calm current for divers",
+      incidents: [
+        {
+          x: 0.58,
+          y: 0.3,
+          label: "Ghost Net",
+          text: "<strong>15:09 · Abandoned Fishing Net (1.5m):</strong> Aqua Kinza arced +0.8m over debris and pinned GPS for cleanup."
+        },
+        {
+          x: 0.72,
+          y: 0.54,
+          label: "2.1 kt Current",
+          text: "<strong>15:16 · Cross-Current Surge (2.1 kt):</strong> Side-thrusters stabilized lateral drift under 0.1m."
+        }
+      ],
       waypoints: [
         { x: 0.18, y: 0.65, name: "LAUNCH BUOY", color: "#F5D08A" },
         { x: 0.42, y: 0.26, name: "NORTH REEF", color: "#38BDF8" },
@@ -638,6 +1009,20 @@
       temp: "26.4",
       habitat: "Protected · EAD restoration sector",
       photos: "24 photos · Logged for EAD researchers",
+      incidents: [
+        {
+          x: 0.46,
+          y: 0.35,
+          label: "Low O2 Pocket",
+          text: "<strong>11:12 · Localized Low Clarity &amp; Thermal Drop:</strong> Logged anomaly for EAD marine biologists."
+        },
+        {
+          x: 0.78,
+          y: 0.55,
+          label: "Reef Outcrop",
+          text: "<strong>11:29 · Steep Reef Outcrop (1.1m):</strong> Autonomous buoyancy lift avoided contact and kept survey on schedule."
+        }
+      ],
       waypoints: [
         { x: 0.14, y: 0.54, name: "DIVER BOAT", color: "#F5D08A" },
         { x: 0.34, y: 0.24, name: "WEST OYSTER BED", color: "#2DD4BF" },
@@ -659,11 +1044,30 @@
   const routeSalinity = document.getElementById("routeSalinity");
   const routeOxygen = document.getElementById("routeOxygen");
   const routeTemp = document.getElementById("routeTemp");
+  const routeIncidentList = document.getElementById("routeIncidentList");
   const missionBadge = document.getElementById("missionBadge");
   const toggleRouteBtn = document.getElementById("toggleRouteBtn");
   const restartRouteBtn = document.getElementById("restartRouteBtn");
   const viewSonarBtn = document.getElementById("viewSonarBtn");
   const viewCameraBtn = document.getElementById("viewCameraBtn");
+
+  function renderRouteDetails(index) {
+    const r = pastRoutes[index];
+    routeSummaryName.textContent = r.name;
+    routeDepthRange.textContent = r.depthRange;
+    routeSummaryStats.textContent = r.stats;
+    routeHabitat.textContent = r.habitat;
+    routePhotos.textContent = r.photos;
+    routePh.textContent = r.ph;
+    routePhNote.textContent = r.phNote;
+    routeSalinity.textContent = r.salinity;
+    routeOxygen.textContent = r.oxygen;
+    routeTemp.textContent = r.temp;
+    routeIncidentList.innerHTML = r.incidents
+      .map((inc) => `<li class="incident-item">${inc.text}</li>`)
+      .join("");
+  }
+  renderRouteDetails(0);
 
   viewSonarBtn.addEventListener("click", () => {
     state.routeView = "sonar";
@@ -682,17 +1086,7 @@
       state.routeIndex = Number(pill.dataset.route);
       state.routeT = 0;
       routePills.forEach((p) => p.classList.toggle("active", p === pill));
-      const r = pastRoutes[state.routeIndex];
-      routeSummaryName.textContent = r.name;
-      routeDepthRange.textContent = r.depthRange;
-      routeSummaryStats.textContent = r.stats;
-      routeHabitat.textContent = r.habitat;
-      routePhotos.textContent = r.photos;
-      routePh.textContent = r.ph;
-      routePhNote.textContent = r.phNote;
-      routeSalinity.textContent = r.salinity;
-      routeOxygen.textContent = r.oxygen;
-      routeTemp.textContent = r.temp;
+      renderRouteDetails(state.routeIndex);
     });
   });
 
@@ -752,7 +1146,6 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Drifting light shafts
     for (let i = 0; i < 4; i++) {
       const rx = ((i * (w / 3.2) - camScroll * 0.4) % (w + 120) + (w + 120)) % (w + 120) - 60;
       const ray = ctx.createLinearGradient(rx, 0, rx + 35, h * 0.78);
@@ -768,7 +1161,6 @@
       ctx.fill();
     }
 
-    // Moving seabed silhouette
     ctx.fillStyle = "#193a50";
     ctx.beginPath();
     ctx.moveTo(0, h * 0.74);
@@ -781,7 +1173,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Gliding oyster clusters
     for (let i = 0; i < 10; i++) {
       const ox = ((i * 95 - camScroll * 1.6) % (w + 90) + (w + 90)) % (w + 90) - 45;
       const oy = h * 0.76 + (i % 3) * 14;
@@ -791,7 +1182,6 @@
       ctx.fill();
     }
 
-    // Live AI detection box
     const bx = w * 0.24;
     const by = h * 0.56;
     const bw = Math.min(260, w * 0.48);
@@ -866,6 +1256,22 @@
         ctx.closePath();
         ctx.stroke();
         ctx.restore();
+
+        // Draw past route incident pins (amber warning triangles)
+        route.incidents.forEach((inc) => {
+          const ix = inc.x * w;
+          const iy = inc.y * h;
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.moveTo(ix, iy - 8);
+          ctx.lineTo(ix + 8, iy + 6);
+          ctx.lineTo(ix - 8, iy + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.font = "700 9.5px -apple-system, sans-serif";
+          ctx.fillStyle = "#fde68a";
+          ctx.fillText(`! ${inc.label}`, ix + 10, iy + 4);
+        });
 
         waypoints.forEach((pt) => {
           const px = pt.x * w;

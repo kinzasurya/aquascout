@@ -1,4 +1,4 @@
-const CACHE_NAME = "aquascout-pwa-v10";
+const CACHE_NAME = "aquascout-pwa-v11";
 const ASSETS = [
   "/",
   "/index.html",
