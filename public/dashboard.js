@@ -69,6 +69,7 @@
   // ============================================================
   const powerBtn = document.getElementById("powerBtn");
   const powerBtnLabel = document.getElementById("powerBtnLabel");
+  const overviewTabBtn = document.getElementById("overviewTabBtn");
   const powerDot = document.getElementById("powerDot");
   const powerBannerTitle = document.getElementById("powerBannerTitle");
   const powerBannerSub = document.getElementById("powerBannerSub");
@@ -100,6 +101,7 @@
   function updatePowerUI() {
     powerBtn.classList.toggle("is-on", state.poweredOn);
     powerBtnLabel.textContent = state.poweredOn ? "ON · Active" : "ON";
+    overviewTabBtn.classList.toggle("hidden", !state.poweredOn);
     powerDot.classList.toggle("active", state.poweredOn);
     powerBannerTitle.textContent = state.poweredOn ? "Aqua Kinza · Active" : "Aqua Kinza · Standby";
     powerBannerSub.textContent = state.poweredOn
@@ -115,7 +117,8 @@
       switchTab("telemetry");
       showToast("Aqua Kinza turned ON — showing Overview");
     } else {
-      showToast("Aqua Kinza set to Standby");
+      switchTab("about");
+      showToast("Aqua Kinza turned OFF");
     }
   });
 

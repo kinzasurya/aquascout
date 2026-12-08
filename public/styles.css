@@ -435,10 +435,9 @@ body.start-page {
   color: var(--text);
 }
 
-/* Segmented Tabs (4 tabs) */
+/* Segmented Tabs (3 when OFF, 4 when ON) */
 .tab-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   gap: 4px;
   padding: 4px;
   background: #e6ebf2;
@@ -447,6 +446,7 @@ body.start-page {
 }
 
 .tab-btn {
+  flex: 1;
   border: none;
   background: transparent;
   color: var(--text-secondary);
@@ -456,6 +456,10 @@ body.start-page {
   border-radius: 8px;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.tab-btn.hidden {
+  display: none;
 }
 
 .tab-btn.active {
