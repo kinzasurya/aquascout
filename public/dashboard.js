@@ -1,9 +1,8 @@
 /* ============================================================
-   AquaScout Dashboard — Live Aqua Kinza Telemetry & Route Map
+   AquaScout Dashboard — Power ON, Overview, Past Routes & Logs
    ============================================================ */
 
 (function () {
-  // Register Service Worker
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -33,23 +32,26 @@
     window.location.href = "/?view=connect";
   });
 
-  // Tabs
+  // Tab switching helper
   const tabBtns = document.querySelectorAll(".tab-btn");
   const tabPanels = document.querySelectorAll(".tab-panel");
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      tabBtns.forEach((b) => {
-        b.classList.toggle("active", b === btn);
-        b.setAttribute("aria-selected", b === btn ? "true" : "false");
-      });
-      tabPanels.forEach((p) => {
-        p.classList.toggle("active", p.id === `tab-${target}`);
-      });
-      if (target === "telemetry") {
-        setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
-      }
+
+  function switchTab(target) {
+    tabBtns.forEach((b) => {
+      const active = b.dataset.tab === target;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
     });
+    tabPanels.forEach((p) => {
+      p.classList.toggle("active", p.id === `tab-${target}`);
+    });
+    if (target === "routes") {
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+    }
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
   // Toast helper
@@ -63,8 +65,17 @@
   }
 
   // ============================================================
-  // Live Sensor Telemetry Simulation (Depth, Temp, Clarity)
+  // Corner ON Button + Overview State
   // ============================================================
+  const powerBtn = document.getElementById("powerBtn");
+  const powerBtnLabel = document.getElementById("powerBtnLabel");
+  const powerDot = document.getElementById("powerDot");
+  const powerBannerTitle = document.getElementById("powerBannerTitle");
+  const powerBannerSub = document.getElementById("powerBannerSub");
+  const overviewModeTag = document.getElementById("overviewModeTag");
+  const overviewSector = document.getElementById("overviewSector");
+  const diveTimerEl = document.getElementById("diveTimer");
+
   const valDepth = document.getElementById("valDepth");
   const valPressure = document.getElementById("valPressure");
   const valTemp = document.getElementById("valTemp");
@@ -74,22 +85,53 @@
   const sonarCoords = document.getElementById("sonarCoords");
 
   const state = {
+    poweredOn: false,
+    secondsActive: 0,
     depth: 14.2,
     temp: 26.8,
     clarity: 92,
     battery: 94,
-    patrolling: true,
-    returning: false,
-    routeT: 0.12,
+    replaying: true,
+    routeIndex: 0,
+    routeT: 0.1,
     zone: "OYSTER BED ALPHA"
   };
 
+  function updatePowerUI() {
+    powerBtn.classList.toggle("is-on", state.poweredOn);
+    powerBtnLabel.textContent = state.poweredOn ? "ON · Active" : "ON";
+    powerDot.classList.toggle("active", state.poweredOn);
+    powerBannerTitle.textContent = state.poweredOn ? "Aqua Kinza · Active" : "Aqua Kinza · Standby";
+    powerBannerSub.textContent = state.poweredOn
+      ? "Live sensors streaming · Non-invasive pearl-oyster habitat observation."
+      : "Tap the ON button in the top corner to activate live sensors.";
+    overviewModeTag.textContent = state.poweredOn ? "Live Telemetry" : "Standby";
+  }
+
+  powerBtn.addEventListener("click", () => {
+    state.poweredOn = !state.poweredOn;
+    updatePowerUI();
+    if (state.poweredOn) {
+      switchTab("telemetry");
+      showToast("Aqua Kinza turned ON — showing Overview");
+    } else {
+      showToast("Aqua Kinza set to Standby");
+    }
+  });
+
+  // Live sensor & dive timer tick
   setInterval(() => {
-    if (state.patrolling) {
-      state.depth = +(13.2 + Math.sin(Date.now() / 4200) * 1.4).toFixed(1);
+    if (state.poweredOn) {
+      state.secondsActive += 1;
+      const mins = String(Math.floor(state.secondsActive / 60)).padStart(2, "0");
+      const secs = String(state.secondsActive % 60).padStart(2, "0");
+      diveTimerEl.textContent = `${mins}:${secs}`;
+
+      state.depth = +(13.4 + Math.sin(Date.now() / 4200) * 1.3).toFixed(1);
       state.temp = +(26.6 + Math.cos(Date.now() / 7500) * 0.3).toFixed(1);
       state.clarity = Math.round(90 + Math.sin(Date.now() / 6000) * 4);
     }
+
     const pressure = (1 + state.depth * 0.1).toFixed(2);
     const ntu = (1.1 + (100 - state.clarity) * 0.05).toFixed(1);
 
@@ -99,7 +141,8 @@
     valClarity.textContent = String(state.clarity);
     valTurbidity.textContent = `${ntu} NTU · ${state.clarity >= 88 ? "Clear" : "Moderate"}`;
     valBattery.textContent = String(state.battery);
-  }, 1200);
+    overviewSector.textContent = `${state.zone} · 24.48°N 54.37°E`;
+  }, 1000);
 
   // ============================================================
   // Research Observation Log (localStorage)
@@ -116,7 +159,7 @@
     },
     {
       zone: "Reef Corridor · North",
-      time: "Today · 09:18",
+      time: "Yesterday · 15:18",
       depth: "12.8 m",
       temp: "26.9 °C",
       clarity: "91%",
@@ -156,25 +199,37 @@
       )
       .join("");
   }
-
   renderLogs();
 
-  document.getElementById("captureBtn").addEventListener("click", () => {
+  function addLogEntry(note) {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     const logs = getLogs();
     logs.unshift({
-      zone: `${state.zone}`,
+      zone: state.zone,
       time: `Just now · ${hh}:${mm}`,
       depth: `${state.depth.toFixed(1)} m`,
       temp: `${state.temp.toFixed(1)} °C`,
       clarity: `${state.clarity}%`,
-      note: "Camera snapshot captured by Aqua Kinza · Stored for marine conservation researchers."
+      note
     });
     saveLogs(logs.slice(0, 25));
     renderLogs();
+  }
+
+  document.getElementById("captureBtn").addEventListener("click", () => {
+    addLogEntry("Habitat photo captured by Aqua Kinza · Stored for marine conservation researchers.");
     showToast(`Habitat photo captured at ${state.depth.toFixed(1)} m`);
+  });
+
+  document.getElementById("logSnapshotBtn").addEventListener("click", () => {
+    addLogEntry("Sensor snapshot recorded (depth, temperature, water clarity).");
+    showToast("Sensor snapshot saved to Survey Log");
+  });
+
+  document.getElementById("returnDiverBtn").addEventListener("click", () => {
+    showToast("Aqua Kinza navigating back to diver support point");
   });
 
   document.getElementById("exportLogsBtn").addEventListener("click", () => {
@@ -184,49 +239,87 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "aqua-kinza-research-log.json";
+    a.download = "aqua-kinza-survey-log.json";
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Research log exported as JSON");
+    showToast("Survey log exported as JSON");
   });
 
-  // Route controls
+  // ============================================================
+  // Past Routes Tab — Multi-Route Replay Canvas
+  // ============================================================
+  const pastRoutes = [
+    {
+      name: "Oyster Bed Alpha · 1.4 km",
+      stats: "14.2 m avg · 92% Clear · 18 photos",
+      waypoints: [
+        { x: 0.16, y: 0.72, name: "DIVER SUPPORT", color: "#F5D08A" },
+        { x: 0.32, y: 0.34, name: "OYSTER BED ALPHA", color: "#2DD4BF" },
+        { x: 0.62, y: 0.28, name: "REEF CORRIDOR", color: "#38BDF8" },
+        { x: 0.82, y: 0.62, name: "OYSTER BED BETA", color: "#2DD4BF" },
+        { x: 0.52, y: 0.78, name: "CONSERVATION ZONE", color: "#38BDF8" }
+      ]
+    },
+    {
+      name: "Reef Corridor North · 1.1 km",
+      stats: "12.8 m avg · 91% Clear · 12 photos",
+      waypoints: [
+        { x: 0.18, y: 0.65, name: "LAUNCH BUOY", color: "#F5D08A" },
+        { x: 0.42, y: 0.26, name: "NORTH REEF", color: "#38BDF8" },
+        { x: 0.76, y: 0.34, name: "CORAL EDGE", color: "#2DD4BF" },
+        { x: 0.68, y: 0.74, name: "RETURN POINT", color: "#38BDF8" }
+      ]
+    },
+    {
+      name: "Abu Dhabi Pearl Bed · 1.9 km",
+      stats: "15.6 m avg · 89% Clear · 24 photos",
+      waypoints: [
+        { x: 0.14, y: 0.54, name: "DIVER BOAT", color: "#F5D08A" },
+        { x: 0.34, y: 0.24, name: "WEST OYSTER BED", color: "#2DD4BF" },
+        { x: 0.58, y: 0.46, name: "DEEP CHANNEL", color: "#38BDF8" },
+        { x: 0.84, y: 0.32, name: "EAST HABITAT", color: "#2DD4BF" },
+        { x: 0.72, y: 0.78, name: "EAD MONITOR POINT", color: "#38BDF8" }
+      ]
+    }
+  ];
+
+  const routePills = document.querySelectorAll(".route-pill");
+  const routeSummaryName = document.getElementById("routeSummaryName");
+  const routeSummaryStats = document.getElementById("routeSummaryStats");
   const missionBadge = document.getElementById("missionBadge");
   const toggleRouteBtn = document.getElementById("toggleRouteBtn");
-  const returnDiverBtn = document.getElementById("returnDiverBtn");
+  const restartRouteBtn = document.getElementById("restartRouteBtn");
+
+  routePills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.routeIndex = Number(pill.dataset.route);
+      state.routeT = 0;
+      routePills.forEach((p) => p.classList.toggle("active", p === pill));
+      const r = pastRoutes[state.routeIndex];
+      routeSummaryName.textContent = r.name;
+      routeSummaryStats.textContent = r.stats;
+    });
+  });
 
   toggleRouteBtn.addEventListener("click", () => {
-    state.patrolling = !state.patrolling;
-    state.returning = false;
-    toggleRouteBtn.querySelector("span").textContent = state.patrolling ? "Pause Route" : "Resume Route";
-    missionBadge.textContent = state.patrolling ? "Patrolling Route" : "Holding Position";
-    showToast(state.patrolling ? "Aqua Kinza resumed underwater route" : "Aqua Kinza holding steady buoyancy");
+    state.replaying = !state.replaying;
+    toggleRouteBtn.querySelector("span").textContent = state.replaying ? "Pause Replay" : "Resume Replay";
+    missionBadge.textContent = state.replaying ? "Replaying Route" : "Paused";
   });
 
-  returnDiverBtn.addEventListener("click", () => {
-    state.patrolling = true;
-    state.returning = true;
-    toggleRouteBtn.querySelector("span").textContent = "Pause Route";
-    missionBadge.textContent = "Returning to Diver";
-    showToast("Aqua Kinza navigating back to diver support point");
+  restartRouteBtn.addEventListener("click", () => {
+    state.routeT = 0;
+    state.replaying = true;
+    toggleRouteBtn.querySelector("span").textContent = "Pause Replay";
+    missionBadge.textContent = "Replaying Route";
   });
 
-  // ============================================================
-  // Interactive Sonar & Pre-Programmed Underwater Route Canvas
-  // ============================================================
   const canvas = document.getElementById("routeCanvas");
   const ctx = canvas.getContext("2d");
 
-  const waypoints = [
-    { x: 0.16, y: 0.72, name: "DIVER SUPPORT", color: "#F5D08A" },
-    { x: 0.32, y: 0.34, name: "OYSTER BED ALPHA", color: "#2DD4BF" },
-    { x: 0.62, y: 0.28, name: "REEF CORRIDOR", color: "#38BDF8" },
-    { x: 0.82, y: 0.62, name: "OYSTER BED BETA", color: "#2DD4BF" },
-    { x: 0.52, y: 0.78, name: "CONSERVATION ZONE", color: "#38BDF8" }
-  ];
-
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = rect.width * dpr;
     canvas.height = rect.height * dpr;
@@ -235,9 +328,9 @@
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
 
-  function getPosOnLoop(t, w, h) {
+  function getPosOnLoop(waypoints, t, w, h) {
     const n = waypoints.length;
-    const scaled = ((t % 1) + 1) % 1 * n;
+    const scaled = (((t % 1) + 1) % 1) * n;
     const idx = Math.floor(scaled);
     const next = (idx + 1) % n;
     const frac = scaled - idx;
@@ -258,115 +351,80 @@
     const w = rect.width;
     const h = rect.height;
 
-    ctx.clearRect(0, 0, w, h);
+    if (w > 0 && h > 0) {
+      const waypoints = pastRoutes[state.routeIndex].waypoints;
+      ctx.clearRect(0, 0, w, h);
 
-    // Concentric sonar rings
-    const cx = w * 0.5;
-    const cy = h * 0.52;
-    ctx.strokeStyle = "rgba(0, 229, 255, 0.11)";
-    ctx.lineWidth = 1;
-    [55, 110, 165, 220].forEach((r) => {
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 1;
+      [55, 110, 165, 220].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      sweepAngle += 0.012;
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 220);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.12)");
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-
-    // Subtle sonar sweep wedge
-    sweepAngle += 0.014;
-    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 220);
-    grad.addColorStop(0, "rgba(0, 229, 255, 0.14)");
-    grad.addColorStop(1, "rgba(0, 229, 255, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, 220, sweepAngle, sweepAngle + 0.42);
-    ctx.closePath();
-    ctx.fill();
-
-    // Dotted pre-programmed route loop
-    ctx.save();
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    waypoints.forEach((pt, i) => {
-      const px = pt.x * w;
-      const py = pt.y * h;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
-
-    // Waypoint markers
-    waypoints.forEach((pt) => {
-      const px = pt.x * w;
-      const py = pt.y * h;
-      ctx.beginPath();
-      ctx.arc(px, py, 5, 0, Math.PI * 2);
-      ctx.fillStyle = pt.color;
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, 220, sweepAngle, sweepAngle + 0.4);
+      ctx.closePath();
       ctx.fill();
 
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = "rgba(147, 197, 253, 0.55)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(px, py, 10, 0, Math.PI * 2);
-      ctx.strokeStyle = pt.color;
-      ctx.globalAlpha = 0.28;
+      waypoints.forEach((pt, i) => {
+        const px = pt.x * w;
+        const py = pt.y * h;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
       ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.restore();
 
-      ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.fillStyle = "rgba(240, 249, 255, 0.82)";
-      ctx.fillText(pt.name, px + 10, py + 3);
-    });
+      waypoints.forEach((pt) => {
+        const px = pt.x * w;
+        const py = pt.y * h;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
 
-    // Advance Aqua Kinza along route
-    if (state.patrolling) {
-      if (state.returning) {
-        if (state.routeT > 0.015) {
-          state.routeT -= 0.0045;
-        } else {
-          state.routeT = 0;
-          state.returning = false;
-          state.patrolling = false;
-          toggleRouteBtn.querySelector("span").textContent = "Resume Route";
-          missionBadge.textContent = "At Diver Point";
-          showToast("Aqua Kinza arrived at Diver Support Point");
-        }
-      } else {
+        ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillStyle = "rgba(240, 249, 255, 0.85)";
+        ctx.fillText(pt.name, px + 9, py + 3);
+      });
+
+      if (state.replaying) {
         state.routeT = (state.routeT + 0.0016) % 1;
       }
+
+      const pos = getPosOnLoop(waypoints, state.routeT, w, h);
+      state.zone = pos.zone;
+      sonarCoords.textContent = `${pos.zone} · 24.48°N 54.37°E`;
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(pos.angle);
+      ctx.fillStyle = "#38BDF8";
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.lineTo(-9, -7);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-9, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
-
-    const pos = getPosOnLoop(state.routeT, w, h);
-    state.zone = pos.zone;
-    sonarCoords.textContent = `ZONE: ${pos.zone} · 24.48°N 54.37°E`;
-
-    // Draw Aqua Kinza AUV Shark blip
-    ctx.save();
-    ctx.translate(pos.x, pos.y);
-    ctx.rotate(pos.angle);
-
-    // Glow halo
-    const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
-    halo.addColorStop(0, "rgba(0, 229, 255, 0.55)");
-    halo.addColorStop(1, "rgba(0, 229, 255, 0)");
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, 20, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Sleek shark silhouette arrow
-    ctx.fillStyle = "#00E5FF";
-    ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(-9, -7);
-    ctx.lineTo(-4, 0);
-    ctx.lineTo(-9, 7);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
 
     requestAnimationFrame(draw);
   }

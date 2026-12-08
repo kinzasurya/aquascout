@@ -30,6 +30,14 @@
           <span class="dot"></span>
           <span>Connected</span>
         </span>
+        <!-- Corner ON button: powers ON & jumps to Overview info -->
+        <button id="powerBtn" class="btn-power" type="button" title="Turn Aqua Kinza ON and open Overview">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+            <line x1="12" y1="2" x2="12" y2="12" />
+          </svg>
+          <span id="powerBtnLabel">ON</span>
+        </button>
         <button id="installBtn" class="btn-ghost" type="button" style="display: none;">Install</button>
         <button id="disconnectBtn" class="btn-ghost" type="button">Disconnect</button>
       </div>
@@ -39,6 +47,7 @@
     <nav class="tab-bar" role="tablist" aria-label="Dashboard sections">
       <button class="tab-btn active" role="tab" aria-selected="true" data-tab="about">Project Info</button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="telemetry">Overview</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="routes">Past Routes</button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs">Survey Log</button>
     </nav>
 
@@ -111,8 +120,22 @@
       </div>
     </section>
 
-    <!-- TAB 2: OVERVIEW -->
+    <!-- TAB 2: OVERVIEW (Filled-in live status, sensors, system health, controls) -->
     <section id="tab-telemetry" class="tab-panel">
+      <div class="overview-banner">
+        <div class="overview-banner-left">
+          <span id="powerDot" class="power-dot-ring"></span>
+          <div>
+            <div id="powerBannerTitle" class="overview-banner-title">Aqua Kinza · Standby</div>
+            <div id="powerBannerSub" class="overview-banner-sub">Tap the ON button in the top corner to activate live sensors.</div>
+          </div>
+        </div>
+        <div class="overview-banner-meta">
+          <span id="diveTimer">00:00</span>
+          <span>Signal: Strong</span>
+        </div>
+      </div>
+
       <div class="telemetry-grid">
         <div class="metric-card">
           <div class="metric-label">Depth</div>
@@ -123,7 +146,7 @@
         <div class="metric-card">
           <div class="metric-label">Water Temp</div>
           <div class="metric-value"><span id="valTemp">26.8</span> <span class="unit">°C</span></div>
-          <div class="metric-note">Normal range</div>
+          <div class="metric-note">Arabian Gulf range</div>
         </div>
 
         <div class="metric-card">
@@ -135,17 +158,65 @@
         <div class="metric-card">
           <div class="metric-label">Battery</div>
           <div class="metric-value"><span id="valBattery">94</span> <span class="unit">%</span></div>
-          <div class="metric-note">Seal OK</div>
+          <div class="metric-note">~3h 40m left</div>
         </div>
       </div>
 
       <div class="panel-card">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">Underwater Route</h2>
-            <p class="panel-subtitle">Pre-programmed pearl-oyster habitat path</p>
+            <h2 class="panel-title">AUV System &amp; Habitat Status</h2>
+            <p class="panel-subtitle">Real-time health checks and current survey zone</p>
           </div>
-          <span id="missionBadge" class="mission-tag">On Route</span>
+          <span id="overviewModeTag" class="mission-tag">Standby</span>
+        </div>
+
+        <ul class="status-list">
+          <li>
+            <span class="status-list-label">Current Sector</span>
+            <span id="overviewSector" class="status-list-val">Oyster Bed Alpha · 24.48°N 54.37°E</span>
+          </li>
+          <li>
+            <span class="status-list-label">Waterproof Hull Seal</span>
+            <span class="status-list-val ok">Sealed · Pressure Nominal</span>
+          </li>
+          <li>
+            <span class="status-list-label">Buoyancy Control</span>
+            <span class="status-list-val ok">Neutral · Balanced</span>
+          </li>
+          <li>
+            <span class="status-list-label">Onboard Camera</span>
+            <span class="status-list-val">Ready · Observation Mode</span>
+          </li>
+          <li>
+            <span class="status-list-label">Marine Habitat Safety</span>
+            <span class="status-list-val ok">Non-Invasive · Safe Distance</span>
+          </li>
+        </ul>
+
+        <div class="control-row">
+          <button id="captureBtn" class="btn-primary-sm" type="button">Take Habitat Photo</button>
+          <button id="logSnapshotBtn" class="btn-secondary-sm" type="button">Save Sensor Snapshot</button>
+          <button id="returnDiverBtn" class="btn-secondary-sm" type="button">Return to Diver</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PAST ROUTES (Underwater Route Map & Past Surveys) -->
+    <section id="tab-routes" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Past Underwater Routes</h2>
+            <p class="panel-subtitle">Replay pre-programmed pearl-oyster habitat survey paths</p>
+          </div>
+          <span id="missionBadge" class="mission-tag">Replaying Route</span>
+        </div>
+
+        <div class="route-pills" role="group" aria-label="Select past route">
+          <button class="route-pill active" type="button" data-route="0">Today · Oyster Bed Alpha</button>
+          <button class="route-pill" type="button" data-route="1">Yesterday · Reef Corridor</button>
+          <button class="route-pill" type="button" data-route="2">Dec 5 · Abu Dhabi Pearl Bed</button>
         </div>
 
         <div class="sonar-canvas-wrap">
@@ -154,15 +225,25 @@
           <div class="sonar-hud-right">Observation Only</div>
         </div>
 
+        <ul class="status-list">
+          <li>
+            <span class="status-list-label">Selected Survey</span>
+            <span id="routeSummaryName" class="status-list-val">Oyster Bed Alpha · 1.4 km</span>
+          </li>
+          <li>
+            <span class="status-list-label">Average Depth / Clarity</span>
+            <span id="routeSummaryStats" class="status-list-val">14.2 m · 92% Clear · 18 photos</span>
+          </li>
+        </ul>
+
         <div class="control-row">
-          <button id="captureBtn" class="btn-primary-sm" type="button">Take Habitat Photo</button>
-          <button id="toggleRouteBtn" class="btn-secondary-sm" type="button"><span>Pause Route</span></button>
-          <button id="returnDiverBtn" class="btn-secondary-sm" type="button">Return to Diver</button>
+          <button id="toggleRouteBtn" class="btn-primary-sm" type="button"><span>Pause Replay</span></button>
+          <button id="restartRouteBtn" class="btn-secondary-sm" type="button">Restart Route</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: SURVEY LOG -->
+    <!-- TAB 4: SURVEY LOG -->
     <section id="tab-logs" class="tab-panel">
       <div class="panel-card">
         <div class="panel-head">

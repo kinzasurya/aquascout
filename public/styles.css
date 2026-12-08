@@ -4,6 +4,7 @@
 
 :root {
   --navy: #181c3c;
+  --start-bg: #e7eef8;
   --bg: #f5f7fa;
   --surface: #ffffff;
   --surface-muted: #edf1f7;
@@ -16,6 +17,8 @@
   --success: #22c55e;
   --success-dark: #15803d;
   --success-bg: #dcfce7;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
   --radius-lg: 16px;
   --radius-md: 12px;
   --radius-sm: 9px;
@@ -39,6 +42,10 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+body.start-page {
+  background: var(--start-bg);
 }
 
 /* ============================================================
@@ -88,7 +95,7 @@ body {
 }
 
 /* ============================================================
-   Screen 2: Connect to AUV (Spacious Device List)
+   Screen 2: Connect to AUV (Distinct Coastal Background + List)
    ============================================================ */
 
 .app-shell {
@@ -132,19 +139,20 @@ body {
 
 .connect-hero {
   text-align: center;
-  margin-bottom: 52px;
+  margin-bottom: 48px;
 }
 
 .connect-logo-badge {
-  width: 68px;
-  height: 68px;
-  border-radius: 16px;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
   overflow: hidden;
   margin: 0 auto 14px;
   background: var(--navy);
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 6px 18px rgba(24, 28, 60, 0.14);
 }
 
 .connect-logo-badge img {
@@ -177,9 +185,10 @@ body {
 .device-list {
   list-style: none;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid #d3ddeb;
   border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: 0 2px 10px rgba(24, 28, 60, 0.04);
 }
 
 .device-row {
@@ -306,7 +315,7 @@ body {
    ============================================================ */
 
 .dash-shell {
-  max-width: 860px;
+  max-width: 880px;
   margin: 0 auto;
   padding: 18px 16px 72px;
 }
@@ -315,6 +324,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 14px 16px;
   background: var(--surface);
@@ -382,6 +392,33 @@ body {
   background: var(--success-dark);
 }
 
+/* Corner ON Power Button */
+.btn-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--navy);
+  border-radius: 999px;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-power:hover {
+  background: #232854;
+}
+
+.btn-power.is-on {
+  background: var(--success-dark);
+  border-color: var(--success-dark);
+  color: #ffffff;
+}
+
 .btn-ghost {
   border: 1px solid var(--border);
   background: var(--surface);
@@ -398,10 +435,10 @@ body {
   color: var(--text);
 }
 
-/* Segmented Tabs */
+/* Segmented Tabs (4 tabs) */
 .tab-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   padding: 4px;
   background: #e6ebf2;
@@ -413,11 +450,12 @@ body {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  padding: 9px 8px;
+  padding: 9px 6px;
   border-radius: 8px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .tab-btn.active {
@@ -432,6 +470,59 @@ body {
 
 .tab-panel.active {
   display: block;
+}
+
+/* Overview Live Banner */
+.overview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.overview-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.power-dot-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex-shrink: 0;
+}
+
+.power-dot-ring.active {
+  background: var(--success);
+  box-shadow: 0 0 0 4px var(--success-bg);
+}
+
+.overview-banner-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.overview-banner-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.overview-banner-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
 }
 
 /* Telemetry Grid */
@@ -481,6 +572,44 @@ body {
   color: var(--text-secondary);
 }
 
+/* System Health List inside Overview */
+.status-list {
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.status-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.status-list li:last-child {
+  border-bottom: none;
+}
+
+.status-list-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.status-list-val {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.status-list-val.ok {
+  color: var(--success-dark);
+}
+
 /* Panel Cards */
 .panel-card {
   background: var(--surface);
@@ -518,10 +647,35 @@ body {
   border-radius: 999px;
 }
 
+/* Past Routes Selector List */
+.route-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.route-pill {
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.route-pill.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
 .sonar-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 250px;
+  height: 260px;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--navy);
