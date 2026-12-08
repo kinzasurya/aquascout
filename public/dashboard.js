@@ -102,7 +102,6 @@
     powerBtn.classList.toggle("is-on", state.poweredOn);
     powerBtnLabel.textContent = state.poweredOn ? "ON · Active" : "ON";
     overviewTabBtn.classList.toggle("hidden", !state.poweredOn);
-    overviewTabBtn.style.display = state.poweredOn ? "" : "none";
     powerDot.classList.toggle("active", state.poweredOn);
     powerBannerTitle.textContent = state.poweredOn ? "Aqua Kinza · Active" : "Aqua Kinza · Standby";
     powerBannerSub.textContent = state.poweredOn
@@ -111,13 +110,37 @@
     overviewModeTag.textContent = state.poweredOn ? "Live Telemetry" : "Standby";
   }
 
+  let powerCountdownTimer = null;
+  let isStarting = false;
+
   powerBtn.addEventListener("click", () => {
-    state.poweredOn = !state.poweredOn;
-    updatePowerUI();
-    if (state.poweredOn) {
-      switchTab("telemetry");
-      showToast("Aqua Kinza turned ON — showing Overview");
+    if (isStarting) return;
+
+    if (!state.poweredOn) {
+      // Wait 5 seconds before actually powering ON
+      isStarting = true;
+      powerBtn.disabled = true;
+      let remaining = 5;
+      powerBtnLabel.textContent = `Starting ${remaining}s...`;
+      showToast("Powering on Aqua Kinza in 5 seconds...");
+
+      powerCountdownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          powerBtnLabel.textContent = `Starting ${remaining}s...`;
+        } else {
+          clearInterval(powerCountdownTimer);
+          isStarting = false;
+          powerBtn.disabled = false;
+          state.poweredOn = true;
+          updatePowerUI();
+          switchTab("telemetry");
+          showToast("Aqua Kinza is ON — showing Overview");
+        }
+      }, 1000);
     } else {
+      state.poweredOn = false;
+      updatePowerUI();
       switchTab("about");
       showToast("Aqua Kinza turned OFF");
     }
