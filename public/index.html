@@ -3,111 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4F6F9" />
-  <meta name="description" content="AquaScout — AUV shark companion for pearl divers and marine conservation." />
+  <meta name="theme-color" content="#181C3C" />
+  <meta name="description" content="AquaScout — Autonomous Underwater Vehicle supporting pearl divers and marine conservation." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AquaScout" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <title>AquaScout</title>
+  <title>Aqua Scout</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- ======================================================
+       SCREEN 1: Opening Screen (Logo + Name, 3s auto-open, no bar)
+       ====================================================== -->
+  <section id="splashScreen" class="splash-overlay" aria-label="Welcome to Aqua Scout">
+    <img src="/assets/logo.jpg" alt="Aqua Scout — Autonomous Underwater Vehicle" class="splash-logo" />
+  </section>
+
+  <!-- ======================================================
+       SCREEN 2: Connect to AUV (Clean List, Only Aqua Kinza)
+       ====================================================== -->
   <main class="app-shell">
-    <!-- ======================================================
-         SCREEN 1: Start / Splash Screen (Auto-loads, no click)
-         ====================================================== -->
-    <section id="splashScreen" class="screen" aria-label="Welcome to AquaScout">
-      <div class="splash-box">
-        <div class="app-mark" aria-hidden="true">
-          <svg width="46" height="46" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#FFFFFF" />
-            <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#FFFFFF" />
-            <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#FFFFFF" />
-            <path d="M64 71L50 88C58 86 67 81 74 73" fill="#93C5FD" />
-            <circle cx="97" cy="57.5" r="3.4" fill="#0F2438" />
-          </svg>
-        </div>
-
-        <h1 class="welcome-title">Welcome to AquaScout</h1>
-        <p class="welcome-sub">AUV Shark Control &amp; Marine Survey</p>
-
-        <div class="loader-box">
-          <div class="loader-track">
-            <div id="splashProgress" class="loader-fill"></div>
-          </div>
-          <div class="loader-meta">
-            <span id="splashStatus">Loading...</span>
-            <span id="splashPercent">0%</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================
-         SCREEN 2: Connect to AUV (Clean List, Only Aqua Kinza)
-         ====================================================== -->
     <section id="connectScreen" class="screen hidden" aria-label="Connect to AUV">
-      <div class="connect-wrap">
-        <header class="connect-header">
-          <h2 class="connect-title">Connect to AUV</h2>
-          <p class="connect-sub">Select your device from the list below.</p>
-        </header>
-
-        <div class="list-section-label">
-          <span>Available Devices</span>
-          <span>1 found</span>
+      <header class="connect-hero">
+        <div class="connect-logo-badge">
+          <img src="/icons/icon-192.png" alt="Aqua Scout Logo" />
         </div>
+        <h1 class="connect-brand-title">Aqua Scout</h1>
+        <p class="connect-brand-sub">AUV Control</p>
+      </header>
 
-        <ul class="device-list">
-          <li id="auvCard">
-            <div class="device-row">
-              <div class="device-left">
-                <div class="device-icon" aria-hidden="true">
-                  <svg width="24" height="24" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#0F2438" />
-                    <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#0F2438" />
-                    <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#0F2438" />
-                    <path d="M64 71L50 88C58 86 67 81 74 73" fill="#0B63CE" />
-                    <circle cx="97" cy="57.5" r="3.4" fill="#FFFFFF" />
-                  </svg>
-                </div>
-                <div>
-                  <div class="device-name">Aqua Kinza</div>
-                  <div id="deviceStatusText" class="device-status">Ready to connect</div>
-                </div>
-              </div>
+      <div class="list-section-label">Nearby AUV</div>
 
-              <button id="connectBtn" class="btn-connect" type="button">
-                <span>Connect</span>
-              </button>
+      <ul class="device-list">
+        <li class="device-row">
+          <div class="device-left">
+            <div id="deviceSignalBox" class="device-signal-box" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <line x1="12" y1="20" x2="12.01" y2="20" />
+              </svg>
             </div>
-
-            <!-- Shown after clicking Connect -> Connected -> Loading new page -->
-            <div id="connectProgressWrap" class="connect-progress-wrap" aria-live="polite">
-              <div id="connectedBanner" class="connected-banner">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-                <span>Connected</span>
-              </div>
-              <div class="loader-track">
-                <div id="connectProgress" class="loader-fill"></div>
-              </div>
-              <div class="loader-meta">
-                <span id="connectStatusText">Connecting to Aqua Kinza...</span>
-                <span id="connectPercent">0%</span>
-              </div>
+            <div>
+              <div class="device-name">Aqua Kinza</div>
+              <div id="deviceStatusText" class="device-status">Ready to connect</div>
             </div>
-          </li>
-        </ul>
+          </div>
 
-        <p class="list-helper">
-          Make sure Aqua Kinza is powered on and within range.
-        </p>
-      </div>
+          <button id="connectBtn" class="btn-connect" type="button">
+            <span>Connect</span>
+          </button>
+        </li>
+      </ul>
+
+      <p id="connectingNote" class="connecting-note" aria-live="polite"></p>
     </section>
   </main>
 

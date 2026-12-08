@@ -46,6 +46,9 @@
       tabPanels.forEach((p) => {
         p.classList.toggle("active", p.id === `tab-${target}`);
       });
+      if (target === "telemetry") {
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 20);
+      }
     });
   });
 

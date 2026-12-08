@@ -3,31 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4F6F9" />
+  <meta name="theme-color" content="#181C3C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-  <title>Aqua Kinza · AquaScout</title>
+  <title>Aqua Kinza · Aqua Scout</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div class="dash-shell">
     <header class="topbar">
       <div class="topbar-brand">
-        <div class="topbar-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M56 44C60 27 69 20 75 18C73 29 73 37 76 45" fill="#FFFFFF" />
-            <path d="M25 63L9 45C15 47 21 51 26 57L31 62L25 71L13 82C16 74 20 68 25 63Z" fill="#FFFFFF" />
-            <path d="M24 63C34 50 54 43 78 45C94 46.5 106 53 112 60C106 67 94 73.5 76 74.5C54 75.8 35 71 24 63Z" fill="#FFFFFF" />
-            <path d="M64 71L50 88C58 86 67 81 74 73" fill="#93C5FD" />
-            <circle cx="97" cy="57.5" r="3.4" fill="#0F2438" />
-          </svg>
+        <div class="topbar-icon">
+          <img src="/icons/icon-192.png" alt="Aqua Scout Logo" />
         </div>
         <div>
           <div class="topbar-title">Aqua Kinza</div>
-          <div class="topbar-sub">AquaScout AUV</div>
+          <div class="topbar-sub">Aqua Scout AUV</div>
         </div>
       </div>
 
@@ -41,14 +35,84 @@
       </div>
     </header>
 
+    <!-- FIRST TAB = PROJECT INFO (default active) -->
     <nav class="tab-bar" role="tablist" aria-label="Dashboard sections">
-      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="telemetry">Overview</button>
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="about">Project Info</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="telemetry">Overview</button>
       <button class="tab-btn" role="tab" aria-selected="false" data-tab="logs">Survey Log</button>
-      <button class="tab-btn" role="tab" aria-selected="false" data-tab="about">Project Info</button>
     </nav>
 
-    <!-- TAB 1: OVERVIEW -->
-    <section id="tab-telemetry" class="tab-panel active">
+    <!-- TAB 1 (DEFAULT): PROJECT INFO -->
+    <section id="tab-about" class="tab-panel active">
+      <div class="about-hero">
+        <div class="about-quote">
+          &ldquo;We don&rsquo;t want to replace pearl divers. We want to give them a better partner.&rdquo;
+        </div>
+        <p>
+          Aqua Scout combines technology, UAE pearl-diving heritage, and marine conservation.
+        </p>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>1. What is Aqua Scout?</h3>
+          <p>
+            Aqua Scout (unit <strong>Aqua Kinza</strong>) is a proposed Autonomous Underwater Vehicle (AUV)
+            modeled on a shark, designed to support pearl divers and marine conservation.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>2. Our Two Main Goals</h3>
+          <ul>
+            <li><strong>Support divers:</strong> Help observe underwater areas and collect useful information.</li>
+            <li><strong>Protect marine life:</strong> Monitor oyster habitats and environmental conditions.</li>
+          </ul>
+        </div>
+
+        <div class="about-card">
+          <h3>3. How It Works</h3>
+          <ul>
+            <li>Follows a pre-programmed underwater route.</li>
+            <li>Uses cameras to capture images.</li>
+            <li>Uses sensors to collect data about depth, temperature, and water clarity.</li>
+            <li>Stores information for researchers to study.</li>
+          </ul>
+        </div>
+
+        <div class="about-card">
+          <h3>4. What Makes Our Idea Different?</h3>
+          <ul>
+            <li>Focuses on pearl-oyster habitats.</li>
+            <li>Connects modern technology with UAE pearl-diving heritage.</li>
+            <li>Supports human divers instead of replacing them.</li>
+            <li>Focuses on observation, <strong>NOT pearl extraction</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="about-card">
+          <h3>5. Inspiration &amp; Business Idea</h3>
+          <p>
+            Inspired by <strong>EAD&rsquo;s oyster research and restoration projects</strong>. Potential customers include
+            pearl-diving communities, researchers, conservation organisations, and pearl farms — with revenue from
+            vehicle sales, underwater survey services, and maintenance.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>6. Important Considerations</h3>
+          <ul>
+            <li>Waterproofing, buoyancy, and underwater pressure.</li>
+            <li>Safe movement around marine habitats.</li>
+            <li>UAE environmental regulations.</li>
+            <li>Production costs and financial feasibility.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OVERVIEW -->
+    <section id="tab-telemetry" class="tab-panel">
       <div class="telemetry-grid">
         <div class="metric-card">
           <div class="metric-label">Depth</div>
@@ -98,7 +162,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: SURVEY LOG -->
+    <!-- TAB 3: SURVEY LOG -->
     <section id="tab-logs" class="tab-panel">
       <div class="panel-card">
         <div class="panel-head">
@@ -110,72 +174,6 @@
         </div>
 
         <div id="logList" class="log-list"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: PROJECT INFO -->
-    <section id="tab-about" class="tab-panel">
-      <div class="about-hero">
-        <div class="about-quote">
-          &ldquo;We don&rsquo;t want to replace pearl divers. We want to give them a better partner.&rdquo;
-        </div>
-        <p style="font-size: 0.86rem; color: var(--text-secondary);">
-          AquaScout combines technology, UAE pearl-diving heritage, and marine conservation.
-        </p>
-      </div>
-
-      <div class="about-grid">
-        <div class="about-card">
-          <h3>What is AquaScout?</h3>
-          <p>
-            AquaScout (unit <strong>Aqua Kinza</strong>) is a proposed Autonomous Underwater Vehicle (AUV)
-            modeled on a shark, designed to support pearl divers and marine conservation.
-          </p>
-        </div>
-
-        <div class="about-card">
-          <h3>Our Two Main Goals</h3>
-          <ul>
-            <li><strong>Support divers:</strong> Observe underwater areas and collect useful information.</li>
-            <li><strong>Protect marine life:</strong> Monitor oyster habitats and environmental conditions.</li>
-          </ul>
-        </div>
-
-        <div class="about-card">
-          <h3>How It Works</h3>
-          <ul>
-            <li>Follows a pre-programmed underwater route.</li>
-            <li>Uses cameras to capture habitat images.</li>
-            <li>Collects depth, water temperature, and water clarity data.</li>
-            <li>Stores information for researchers to study.</li>
-          </ul>
-        </div>
-
-        <div class="about-card">
-          <h3>What Makes It Different</h3>
-          <ul>
-            <li>Focuses on pearl-oyster habitats and UAE pearl-diving heritage.</li>
-            <li>Supports human divers instead of replacing them.</li>
-            <li>Focuses on observation, <strong>not pearl extraction</strong>.</li>
-          </ul>
-        </div>
-
-        <div class="about-card">
-          <h3>Inspiration &amp; Customers</h3>
-          <p>
-            Inspired by EAD&rsquo;s oyster research and restoration projects. Built for pearl-diving communities,
-            researchers, conservation organisations, and pearl farms.
-          </p>
-        </div>
-
-        <div class="about-card">
-          <h3>Key Considerations</h3>
-          <ul>
-            <li>Waterproofing, buoyancy, and underwater pressure.</li>
-            <li>Safe movement around marine habitats.</li>
-            <li>UAE environmental regulations and financial feasibility.</li>
-          </ul>
-        </div>
       </div>
     </section>
   </div>
