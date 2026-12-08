@@ -935,27 +935,27 @@
   const pastRoutes = [
     {
       name: "Oyster Bed Alpha · 1.4 km · 34 min",
-      depthRange: "14.2 m avg · 16.8 m max",
-      stats: "92% Clear · 1.4 NTU",
+      depthRange: "14.2 m average · 16.8 m deepest",
+      stats: "92% Clear · Easy to see",
       ph: "8.1",
-      phNote: "Healthy alkaline",
-      salinity: "40.2",
-      oxygen: "6.8",
+      phNote: "Healthy for shells",
+      salinity: "Normal",
+      oxygen: "High",
       temp: "26.7",
-      habitat: "Healthy · Dense pearl-oyster bed",
-      photos: "18 photos · Safe visibility for divers",
+      habitat: "Healthy · Lots of pearl oysters",
+      photos: "18 photos · Clear & safe for divers",
       incidents: [
         {
           x: 0.47,
           y: 0.31,
-          label: "Coral Ridge",
-          text: "<strong>09:24 · Coral Ridge at 1.2m:</strong> AI ascended +0.6m automatically to clear reef shelf with zero contact."
+          label: "Coral Wall",
+          text: "<strong>09:24 · Tall Coral Wall:</strong> Aqua Kinza swam up and over the coral so it wouldn't bump or damage it."
         },
         {
           x: 0.72,
           y: 0.45,
-          label: "Sediment Plume",
-          text: "<strong>09:35 · Sediment Cloud (Clarity 66%):</strong> Switched briefly to Side-Scan Sonar guidance until visibility cleared."
+          label: "Sand Cloud",
+          text: "<strong>09:35 · Sand Cloud:</strong> Stirred-up sand made the water cloudy, so it switched to sonar to see until the water cleared."
         }
       ],
       waypoints: [
@@ -968,27 +968,27 @@
     },
     {
       name: "Reef Corridor North · 1.1 km · 26 min",
-      depthRange: "12.8 m avg · 15.1 m max",
-      stats: "91% Clear · 1.6 NTU",
+      depthRange: "12.8 m average · 15.1 m deepest",
+      stats: "91% Clear · Good visibility",
       ph: "8.2",
-      phNote: "Optimal calcification",
-      salinity: "39.8",
-      oxygen: "7.1",
+      phNote: "Great for oysters",
+      salinity: "Normal",
+      oxygen: "High",
       temp: "26.9",
-      habitat: "Stable · Active marine life nearby",
-      photos: "12 photos · Calm current for divers",
+      habitat: "Healthy · Fish & oysters active",
+      photos: "12 photos · Calm water for divers",
       incidents: [
         {
           x: 0.58,
           y: 0.3,
-          label: "Ghost Net",
-          text: "<strong>15:09 · Abandoned Fishing Net (1.5m):</strong> Aqua Kinza arced +0.8m over debris and pinned GPS for cleanup."
+          label: "Fishing Net",
+          text: "<strong>15:09 · Old Fishing Net:</strong> Spotted a floating net ahead, swam safely over it, and saved the location for cleanup."
         },
         {
           x: 0.72,
           y: 0.54,
-          label: "2.1 kt Current",
-          text: "<strong>15:16 · Cross-Current Surge (2.1 kt):</strong> Side-thrusters stabilized lateral drift under 0.1m."
+          label: "Strong Current",
+          text: "<strong>15:16 · Strong Water Current:</strong> Used its side thrusters to push back and stay straight on its path."
         }
       ],
       waypoints: [
@@ -1000,27 +1000,27 @@
     },
     {
       name: "Abu Dhabi Pearl Bed · 1.9 km · 45 min",
-      depthRange: "15.6 m avg · 18.4 m max",
-      stats: "89% Clear · 1.9 NTU",
+      depthRange: "15.6 m average · 18.4 m deepest",
+      stats: "89% Clear · Slightly hazy",
       ph: "8.0",
-      phNote: "Normal seawater",
-      salinity: "40.6",
-      oxygen: "6.5",
+      phNote: "Normal sea balance",
+      salinity: "Normal",
+      oxygen: "Good",
       temp: "26.4",
-      habitat: "Protected · EAD restoration sector",
-      photos: "24 photos · Logged for EAD researchers",
+      habitat: "Protected · EAD study area",
+      photos: "24 photos · Saved for EAD team",
       incidents: [
         {
           x: 0.46,
           y: 0.35,
-          label: "Low O2 Pocket",
-          text: "<strong>11:12 · Localized Low Clarity &amp; Thermal Drop:</strong> Logged anomaly for EAD marine biologists."
+          label: "Cloudy Patch",
+          text: "<strong>11:12 · Cloudy, Cooler Patch:</strong> Noticed a drop in water clarity and saved the readings for marine researchers."
         },
         {
           x: 0.78,
           y: 0.55,
-          label: "Reef Outcrop",
-          text: "<strong>11:29 · Steep Reef Outcrop (1.1m):</strong> Autonomous buoyancy lift avoided contact and kept survey on schedule."
+          label: "Rock Edge",
+          text: "<strong>11:29 · Steep Rock Edge:</strong> Lifted up automatically to glide safely over the rock and finish the route."
         }
       ],
       waypoints: [
