@@ -277,8 +277,16 @@
   // ============================================================
   const pastRoutes = [
     {
-      name: "Oyster Bed Alpha · 1.4 km",
-      stats: "14.2 m avg · 92% Clear · 18 photos",
+      name: "Oyster Bed Alpha · 1.4 km · 34 min",
+      depthRange: "14.2 m avg · 16.8 m max",
+      stats: "92% Clear · 1.4 NTU",
+      ph: "8.1",
+      phNote: "Healthy alkaline",
+      salinity: "40.2",
+      oxygen: "6.8",
+      temp: "26.7",
+      habitat: "Healthy · Dense pearl-oyster bed",
+      photos: "18 photos · Safe visibility for divers",
       waypoints: [
         { x: 0.16, y: 0.72, name: "DIVER SUPPORT", color: "#F5D08A" },
         { x: 0.32, y: 0.34, name: "OYSTER BED ALPHA", color: "#2DD4BF" },
@@ -288,8 +296,16 @@
       ]
     },
     {
-      name: "Reef Corridor North · 1.1 km",
-      stats: "12.8 m avg · 91% Clear · 12 photos",
+      name: "Reef Corridor North · 1.1 km · 26 min",
+      depthRange: "12.8 m avg · 15.1 m max",
+      stats: "91% Clear · 1.6 NTU",
+      ph: "8.2",
+      phNote: "Optimal calcification",
+      salinity: "39.8",
+      oxygen: "7.1",
+      temp: "26.9",
+      habitat: "Stable · Active marine life nearby",
+      photos: "12 photos · Calm current for divers",
       waypoints: [
         { x: 0.18, y: 0.65, name: "LAUNCH BUOY", color: "#F5D08A" },
         { x: 0.42, y: 0.26, name: "NORTH REEF", color: "#38BDF8" },
@@ -298,8 +314,16 @@
       ]
     },
     {
-      name: "Abu Dhabi Pearl Bed · 1.9 km",
-      stats: "15.6 m avg · 89% Clear · 24 photos",
+      name: "Abu Dhabi Pearl Bed · 1.9 km · 45 min",
+      depthRange: "15.6 m avg · 18.4 m max",
+      stats: "89% Clear · 1.9 NTU",
+      ph: "8.0",
+      phNote: "Normal seawater",
+      salinity: "40.6",
+      oxygen: "6.5",
+      temp: "26.4",
+      habitat: "Protected · EAD restoration sector",
+      photos: "24 photos · Logged for EAD researchers",
       waypoints: [
         { x: 0.14, y: 0.54, name: "DIVER BOAT", color: "#F5D08A" },
         { x: 0.34, y: 0.24, name: "WEST OYSTER BED", color: "#2DD4BF" },
@@ -312,7 +336,15 @@
 
   const routePills = document.querySelectorAll(".route-pill");
   const routeSummaryName = document.getElementById("routeSummaryName");
+  const routeDepthRange = document.getElementById("routeDepthRange");
   const routeSummaryStats = document.getElementById("routeSummaryStats");
+  const routeHabitat = document.getElementById("routeHabitat");
+  const routePhotos = document.getElementById("routePhotos");
+  const routePh = document.getElementById("routePh");
+  const routePhNote = document.getElementById("routePhNote");
+  const routeSalinity = document.getElementById("routeSalinity");
+  const routeOxygen = document.getElementById("routeOxygen");
+  const routeTemp = document.getElementById("routeTemp");
   const missionBadge = document.getElementById("missionBadge");
   const toggleRouteBtn = document.getElementById("toggleRouteBtn");
   const restartRouteBtn = document.getElementById("restartRouteBtn");
@@ -324,7 +356,15 @@
       routePills.forEach((p) => p.classList.toggle("active", p === pill));
       const r = pastRoutes[state.routeIndex];
       routeSummaryName.textContent = r.name;
+      routeDepthRange.textContent = r.depthRange;
       routeSummaryStats.textContent = r.stats;
+      routeHabitat.textContent = r.habitat;
+      routePhotos.textContent = r.photos;
+      routePh.textContent = r.ph;
+      routePhNote.textContent = r.phNote;
+      routeSalinity.textContent = r.salinity;
+      routeOxygen.textContent = r.oxygen;
+      routeTemp.textContent = r.temp;
     });
   });
 

@@ -225,14 +225,49 @@
           <div class="sonar-hud-right">Observation Only</div>
         </div>
 
+        <div class="telemetry-grid" style="margin-bottom: 12px;">
+          <div class="metric-card">
+            <div class="metric-label">pH Level</div>
+            <div class="metric-value"><span id="routePh">8.1</span> <span class="unit">pH</span></div>
+            <div id="routePhNote" class="metric-note">Healthy alkaline</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Salinity</div>
+            <div class="metric-value"><span id="routeSalinity">40.2</span> <span class="unit">PSU</span></div>
+            <div class="metric-note">Gulf normal</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Dissolved O₂</div>
+            <div class="metric-value"><span id="routeOxygen">6.8</span> <span class="unit">mg/L</span></div>
+            <div class="metric-note">Well oxygenated</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Avg Temp</div>
+            <div class="metric-value"><span id="routeTemp">26.7</span> <span class="unit">°C</span></div>
+            <div class="metric-note">Oyster safe</div>
+          </div>
+        </div>
+
         <ul class="status-list">
           <li>
             <span class="status-list-label">Selected Survey</span>
-            <span id="routeSummaryName" class="status-list-val">Oyster Bed Alpha · 1.4 km</span>
+            <span id="routeSummaryName" class="status-list-val">Oyster Bed Alpha · 1.4 km · 34 min</span>
           </li>
           <li>
-            <span class="status-list-label">Average Depth / Clarity</span>
-            <span id="routeSummaryStats" class="status-list-val">14.2 m · 92% Clear · 18 photos</span>
+            <span class="status-list-label">Depth (Avg / Max)</span>
+            <span id="routeDepthRange" class="status-list-val">14.2 m avg · 16.8 m max</span>
+          </li>
+          <li>
+            <span class="status-list-label">Water Clarity &amp; Turbidity</span>
+            <span id="routeSummaryStats" class="status-list-val">92% Clear · 1.4 NTU</span>
+          </li>
+          <li>
+            <span class="status-list-label">Oyster Habitat Condition</span>
+            <span id="routeHabitat" class="status-list-val ok">Healthy · Dense pearl-oyster bed</span>
+          </li>
+          <li>
+            <span class="status-list-label">Photos &amp; Diver Advisory</span>
+            <span id="routePhotos" class="status-list-val">18 photos · Safe visibility for divers</span>
           </li>
         </ul>
 
